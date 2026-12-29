@@ -1,6 +1,69 @@
 {
   "actorSpecification": 1,
-  "fields": {},
+  "fields": {
+    "type": "object",
+    "properties": {
+      "domain": {
+        "type": "string",
+        "title": "Domain",
+        "description": "Normalized target domain name.",
+        "example": "example.com"
+      },
+      "compliance_score": {
+        "type": "integer",
+        "title": "Compliance Score (0-100)",
+        "description": "Overall GDPR, pre-consent tracking, legal page, SSL, and security header score.",
+        "example": 82
+      },
+      "risk_level": {
+        "type": "string",
+        "title": "Risk Level",
+        "description": "Risk classification: LOW, MEDIUM, HIGH, or CRITICAL.",
+        "example": "MEDIUM"
+      },
+      "security_grade": {
+        "type": "string",
+        "title": "Security Header Grade",
+        "description": "HTTP security header grade from A to F.",
+        "example": "B"
+      },
+      "pre_consent_trackers": {
+        "type": "array",
+        "title": "Pre-Consent Trackers",
+        "description": "Tracking scripts/pixels detected loading without consent gating.",
+        "items": { "type": "string" }
+      },
+      "cmp_detected": {
+        "type": "array",
+        "title": "CMP / Cookie Banner",
+        "description": "Detected Consent Management Platforms (e.g., OneTrust, Cookiebot, Sourcepoint).",
+        "items": { "type": "string" }
+      },
+      "tech_stack": {
+        "type": "array",
+        "title": "Tech Stack",
+        "description": "Detected CMS, e-commerce, CDN, and payment technologies.",
+        "items": { "type": "string" }
+      },
+      "outreach_hook": {
+        "type": "string",
+        "title": "B2B Outreach Summary",
+        "description": "Factual 1-sentence compliance finding ready for CRM or outreach workflows."
+      },
+      "http_status": {
+        "type": "integer",
+        "title": "HTTP Status",
+        "description": "Final HTTP status code returned by the website.",
+        "example": 200
+      },
+      "duration_ms": {
+        "type": "integer",
+        "title": "Audit Duration (ms)",
+        "description": "Time taken to audit the domain in milliseconds.",
+        "example": 520
+      }
+    }
+  },
   "views": {
     "overview": {
       "title": "Compliance Audit Overview",

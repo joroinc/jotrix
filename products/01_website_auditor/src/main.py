@@ -9,6 +9,7 @@ from apify import Actor
 
 from .engine import audit_domains_batch
 from .models import AuditMode
+from .url_utils import normalize_target_url
 
 
 def _extract_urls(actor_input: dict[str, Any]) -> list[str]:
@@ -28,8 +29,18 @@ def _extract_urls(actor_input: dict[str, Any]) -> list[str]:
             if cleaned:
                 urls.append(cleaned)
 
-    # Deduplicate while preserving order
-    return list(dict.fromkeys(urls))
+    # Deduplicate by normalized URL so "https://stripe.com" and "stripe.com" never double-charge
+    seen: set[str] = set()
+    deduped: list[str] = []
+    for raw in urls:
+        try:
+            key, _ = normalize_target_url(raw)
+        except ValueError:
+            key = raw.lower()
+        if key not in seen:
+            seen.add(key)
+            deduped.append(raw)
+    return deduped
 
 
 async def main() -> None:

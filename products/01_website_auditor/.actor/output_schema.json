@@ -1,0 +1,26 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "JOTRIX Website Compliance Audit Results",
+  "description": "Structured GDPR, pre-consent pixel, legal page, SSL, and security header audit results.",
+  "type": "object",
+  "properties": {
+    "overview": {
+      "type": "string",
+      "title": "Compliance Audit Overview",
+      "description": "Summary table of audited domains with compliance score, risk level, CMP, pre-consent trackers, and B2B outreach hooks.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+    },
+    "fullJson": {
+      "type": "string",
+      "title": "Full JSON Results",
+      "description": "Complete JSON dataset including detailed tracker evidence, SSL metadata, security headers, and remediation issues.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?format=json"
+    },
+    "csvExport": {
+      "type": "string",
+      "title": "CSV Export (Clay / HubSpot / Sheets)",
+      "description": "Flattened CSV export ready for CRM and outbound enrichment workflows.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?format=csv&view=overview"
+    }
+  }
+}
