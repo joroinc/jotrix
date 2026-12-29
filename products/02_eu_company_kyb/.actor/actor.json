@@ -1,0 +1,19 @@
+{
+  "actorSpecification": 1,
+  "name": "eu-company-kyb-enricher",
+  "title": "EU Company Registry, VIES VAT & KYB Sanctions Enricher",
+  "description": "Verify and enrich European companies across official open-data registries (EU VIES VAT 27 states, France INPI/SIRENE, Norway Brreg, Finland PRH, UK Companies House, GLEIF LEI) + official OFAC sanctions screening. Built for B2B sales, fintech KYC/KYB, accounting, Clay, n8n, and AI agents (MCP).",
+  "version": "1.0",
+  "buildTag": "latest",
+  "meta": {
+    "templateId": "python-start"
+  },
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "dockerfile": "../Dockerfile",
+  "minMemoryMbytes": 256,
+  "defaultMemoryMbytes": 512,
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  }
+}

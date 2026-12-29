@@ -1,31 +1,44 @@
 """Stateless Streamable HTTP MCP (Model Context Protocol) router for JOTRIX API Gateway.
 
-Supports Glama, PulseMCP, Claude, Cursor, VS Code, and LangChain out of the box:
-  - `initialize` & `tools/list`: always open (200 OK) so directory health checks stay 100% Healthy.
-  - `tools/call`: unlimited with valid Bearer / X-API-Key token, plus a safe free trial
-    (3 calls/hour/IP, max 3 URLs per unauthenticated batch) for instant AI-agent & directory testing.
+Exposes all live JOTRIX B2B Compliance & Intelligence tools over one clean Streamable HTTP endpoint:
+  - Product #1: audit_website_compliance, audit_websites_batch
+  - Product #2: verify_eu_company_kyb, validate_eu_vat
 """
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import time
 from collections import defaultdict, deque
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
-from src.engine import audit_domains_batch
-from src.models import AuditMode
+from .loader import load_product_package
+
+load_product_package("jotrix_auditor", "01_website_auditor")
+load_product_package("jotrix_kyb", "02_eu_company_kyb")
+
+_auditor_engine = importlib.import_module("jotrix_auditor.engine")
+_kyb_engine = importlib.import_module("jotrix_kyb.engine")
+_kyb_models = importlib.import_module("jotrix_kyb.models")
+_kyb_registries = importlib.import_module("jotrix_kyb.registries")
+
+audit_domains_batch = _auditor_engine.audit_domains_batch
+verify_companies_batch = _kyb_engine.verify_companies_batch
+CompanyLookupItem = _kyb_models.CompanyLookupItem
+check_eu_vies = _kyb_registries.check_eu_vies
 
 router = APIRouter(tags=["MCP"])
 
 PROTOCOL_VERSION = "2025-03-26"
 SERVER_INFO = {
     "name": "jotrix-compliance-mcp",
-    "version": "1.0.0",
+    "version": "1.1.0",
 }
 
 FREE_CALLS_PER_HOUR = 3
@@ -39,8 +52,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "Cookiebot, Usercentrics, Sourcepoint), pre-consent tracking pixels (Meta Pixel, GA4, "
             "Google Ads, TikTok, LinkedIn, Hotjar, Clarity, HubSpot, etc.), legal pages "
             "(Privacy Policy, Terms, Cookie Policy, Impressum/Imprint), SSL/TLS certificate validity, "
-            "HTTP security headers (Grade A-F), and tech stack. Returns a 0-100 compliance score, "
-            "risk level, structured issues, and a B2B outreach summary."
+            "HTTP security headers (Grade A-F), and tech stack."
         ),
         "inputSchema": {
             "type": "object",
@@ -53,7 +65,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["fast", "deep"],
                     "default": "fast",
-                    "description": "Audit mode: 'fast' (HTTP-first, recommended) or 'deep' (browser if available).",
+                    "description": "Audit mode: 'fast' (HTTP-first, recommended) or 'deep'.",
                 },
                 "verify_legal_links": {
                     "type": "boolean",
@@ -76,8 +88,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "name": "audit_websites_batch",
         "description": (
             "Audit multiple websites concurrently for GDPR cookie consent banners, pre-consent "
-            "tracking pixels, privacy/legal pages, SSL certificates, HTTP security headers, and "
-            "tech stack. Ideal for B2B lead enrichment and agency portfolio monitoring."
+            "tracking pixels, privacy/legal pages, SSL certificates, HTTP security headers, and tech stack."
         ),
         "inputSchema": {
             "type": "object",
@@ -98,7 +109,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "include_issues": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Include detailed issues & recommendations (set false for compact output).",
+                    "description": "Include detailed issues & recommendations.",
                 },
             },
             "required": ["urls"],
@@ -112,7 +123,74 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "openWorldHint": True,
         },
     },
+    {
+        "name": "verify_eu_company_kyb",
+        "description": (
+            "Verify and enrich a European company across official government registries (France INPI/SIRENE, "
+            "Norway Brreg, Finland PRH, UK Companies House, GLEIF LEI across all EU states), live European "
+            "Commission VIES VAT validation, and official US OFAC sanctions screening. Returns entity status, "
+            "insolvency flags, officers, LEI/BIC codes, and a 0-100 KYB Trust Score."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Company name, registration ID (SIREN, OrgNr, LEI), or EU VAT number.",
+                },
+                "country_code": {
+                    "type": "string",
+                    "description": "Optional 2-letter ISO country code (FR, NO, FI, GB, DE, NL, CH, ES, IT, BG...).",
+                },
+                "vat_number": {
+                    "type": "string",
+                    "description": "Optional EU VAT number (e.g. DE129273398).",
+                },
+                "check_sanctions": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Screen resolved entity against official OFAC sanctions lists.",
+                },
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {
+            "title": "Verify European Company (KYB & Sanctions)",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
+    },
+    {
+        "name": "validate_eu_vat",
+        "description": (
+            "Validate an EU VAT number across all 27 EU member states + Northern Ireland (XI) using syntax "
+            "rules and the live European Commission VIES REST API. Returns validity, official registered name, "
+            "and registered business address."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "vat_number": {
+                    "type": "string",
+                    "description": "EU VAT number including 2-letter country prefix (e.g. DE129273398, IE6388047V).",
+                },
+            },
+            "required": ["vat_number"],
+            "additionalProperties": False,
+        },
+        "annotations": {
+            "title": "Validate EU VAT Number (VIES)",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
+    },
 ]
+
+VALID_TOOL_NAMES = {t["name"] for t in MCP_TOOLS}
 
 
 def _is_authenticated(request: Request) -> bool:
@@ -121,10 +199,7 @@ def _is_authenticated(request: Request) -> bool:
     allowed_keys = {k.strip() for k in allowed_keys_raw.split(",") if k.strip()}
 
     auth_header = (request.headers.get("authorization") or "").strip()
-    bearer_token = ""
-    if auth_header.lower().startswith("bearer "):
-        bearer_token = auth_header[7:].strip()
-
+    bearer_token = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
     api_key = (request.headers.get("x-api-key") or bearer_token).strip()
     rapidapi_secret = (request.headers.get("x-rapidapi-proxy-secret") or "").strip()
 
@@ -165,7 +240,6 @@ def _jsonrpc_error(req_id: Any, code: int, message: str, status_code: int = 200)
 async def mcp_get(request: Request) -> Response:
     accept = (request.headers.get("accept") or "").lower()
     if "text/event-stream" in accept:
-        # Per MCP Streamable HTTP 2025-03-26 spec: stateless servers return 405 for SSE GET streams
         return Response(status_code=405)
     return JSONResponse(
         {
@@ -174,7 +248,7 @@ async def mcp_get(request: Request) -> Response:
             "serverInfo": SERVER_INFO,
             "endpoint": "POST /mcp",
             "tools": [t["name"] for t in MCP_TOOLS],
-            "hosted_apify_actor": "https://apify.com/jotrix/website-compliance-auditor",
+            "apify_store": "https://apify.com/jotrix",
         }
     )
 
@@ -193,7 +267,6 @@ async def mcp_post(request: Request) -> Response:
     method = body.get("method")
     params = body.get("params") or {}
 
-    # Notifications have no id and expect 202 Accepted
     if method and method.startswith("notifications/"):
         return Response(status_code=202)
 
@@ -208,11 +281,9 @@ async def mcp_post(request: Request) -> Response:
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": SERVER_INFO,
                 "instructions": (
-                    "JOTRIX Website Compliance & GDPR Auditor MCP Server. "
-                    "Use audit_website_compliance or audit_websites_batch to inspect GDPR banners, "
-                    "pre-consent tracking pixels, legal pages, SSL certificates, and HTTP security headers. "
-                    "For unlimited bulk usage (1,000+ domains), use https://apify.com/jotrix/website-compliance-auditor "
-                    "or subscribe on RapidAPI."
+                    "JOTRIX B2B Compliance & EU KYB MCP Server. Audit websites for GDPR/pixels or verify "
+                    "European companies via VIES VAT, national registries, GLEIF LEI, and OFAC sanctions. "
+                    "For unlimited bulk usage, visit https://apify.com/jotrix or RapidAPI."
                 ),
             },
         )
@@ -227,7 +298,7 @@ async def mcp_post(request: Request) -> Response:
         tool_name = params.get("name")
         arguments = params.get("arguments") or {}
 
-        if tool_name not in ("audit_website_compliance", "audit_websites_batch"):
+        if tool_name not in VALID_TOOL_NAMES:
             return _jsonrpc_error(req_id, -32602, f"Unknown tool: {tool_name}")
 
         authed = _is_authenticated(request)
@@ -251,8 +322,8 @@ async def mcp_post(request: Request) -> Response:
                                     {
                                         "error": "Free sandbox rate limit reached (3 calls/hour).",
                                         "upgrade": {
-                                            "apify_store": "https://apify.com/jotrix/website-compliance-auditor",
-                                            "rapidapi": "Search 'Website Compliance, GDPR & Pixel Auditor' on RapidAPI",
+                                            "apify_store": "https://apify.com/jotrix",
+                                            "rapidapi": "Search 'JOTRIX' on RapidAPI Hub",
                                         },
                                     },
                                     indent=2,
@@ -267,56 +338,59 @@ async def mcp_post(request: Request) -> Response:
             url = (arguments.get("url") or "").strip()
             if not url:
                 return _jsonrpc_error(req_id, -32602, "Missing required argument: url")
-            mode: AuditMode = "deep" if arguments.get("mode") == "deep" else "fast"
+            mode = "deep" if arguments.get("mode") == "deep" else "fast"
             verify_links = bool(arguments.get("verify_legal_links", True))
             results = await audit_domains_batch(
-                urls=[url],
-                mode=mode,
-                verify_legal_links=verify_links,
-                concurrency=1,
+                urls=[url], mode=mode, verify_legal_links=verify_links, concurrency=1
             )
             data: Any = results[0].model_dump()
-            if not authed:
-                data["_jotrix_tier"] = {
-                    "tier": "free_sandbox",
-                    "free_calls_remaining_this_hour": remaining_free,
-                    "bulk_hosted_url": "https://apify.com/jotrix/website-compliance-auditor",
-                }
-            return _jsonrpc_ok(
-                req_id,
-                {"content": [{"type": "text", "text": json.dumps(data, indent=2)}], "isError": False},
+        elif tool_name == "audit_websites_batch":
+            raw_urls = arguments.get("urls") or []
+            if not isinstance(raw_urls, list) or not raw_urls:
+                return _jsonrpc_error(req_id, -32602, "Missing required argument: urls")
+            cap = 25 if authed else 3
+            urls = [str(u).strip() for u in raw_urls[:cap] if str(u).strip()]
+            mode = "deep" if arguments.get("mode") == "deep" else "fast"
+            include_issues = bool(arguments.get("include_issues", True))
+            results = await audit_domains_batch(
+                urls=urls,
+                mode=mode,
+                verify_legal_links=True,
+                concurrency=min(5, len(urls)),
+                include_issues=include_issues,
             )
+            data = {"count": len(results), "results": [r.model_dump() for r in results]}
+        elif tool_name == "verify_eu_company_kyb":
+            q = (arguments.get("query") or "").strip() or None
+            vat = (arguments.get("vat_number") or "").strip() or None
+            cc = (arguments.get("country_code") or "").strip() or None
+            if not (q or vat):
+                return _jsonrpc_error(req_id, -32602, "Provide at least 'query' or 'vat_number'")
+            check_sanc = bool(arguments.get("check_sanctions", True))
+            results = await verify_companies_batch(
+                companies=[CompanyLookupItem(query=q, vat_number=vat, country_code=cc)],
+                check_sanctions=check_sanc,
+                check_vies=True,
+                concurrency=1,
+            )
+            data = results[0].model_dump()
+        else:  # validate_eu_vat
+            vat = (arguments.get("vat_number") or "").strip()
+            if not vat:
+                return _jsonrpc_error(req_id, -32602, "Missing required argument: vat_number")
+            async with httpx.AsyncClient(headers={"User-Agent": "JOTRIX-EU-KYB/1.0"}) as client:
+                vat_res = await check_eu_vies(vat, client)
+            data = vat_res.model_dump()
 
-        # audit_websites_batch
-        raw_urls = arguments.get("urls") or []
-        if not isinstance(raw_urls, list) or not raw_urls:
-            return _jsonrpc_error(req_id, -32602, "Missing required argument: urls (non-empty list)")
-        cap = 25 if authed else 3
-        urls = [str(u).strip() for u in raw_urls[:cap] if str(u).strip()]
-        mode = "deep" if arguments.get("mode") == "deep" else "fast"
-        include_issues = bool(arguments.get("include_issues", True))
-
-        results = await audit_domains_batch(
-            urls=urls,
-            mode=mode,
-            verify_legal_links=True,
-            concurrency=min(5, len(urls)),
-            include_issues=include_issues,
-        )
-        payload: dict[str, Any] = {
-            "count": len(results),
-            "results": [r.model_dump() for r in results],
-        }
-        if not authed:
-            payload["_jotrix_tier"] = {
+        if not authed and isinstance(data, dict):
+            data["_jotrix_tier"] = {
                 "tier": "free_sandbox",
-                "max_urls_per_free_batch": 3,
                 "free_calls_remaining_this_hour": remaining_free,
-                "bulk_hosted_url": "https://apify.com/jotrix/website-compliance-auditor",
+                "bulk_hosted_url": "https://apify.com/jotrix",
             }
         return _jsonrpc_ok(
             req_id,
-            {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "isError": False},
+            {"content": [{"type": "text", "text": json.dumps(data, indent=2)}], "isError": False},
         )
 
     return _jsonrpc_error(req_id, -32601, f"Method not found: {method}")

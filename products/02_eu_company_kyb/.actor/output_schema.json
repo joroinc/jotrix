@@ -1,0 +1,26 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "JOTRIX EU Company & KYB Verification Results",
+  "description": "Unified European company registry, EU VIES VAT, GLEIF LEI, and sanctions screening dataset.",
+  "type": "object",
+  "properties": {
+    "overview": {
+      "type": "string",
+      "title": "KYB Verification Overview",
+      "description": "Summary table with legal name, status, registration/LEI/VAT, sanctions flag, and KYB Trust Score (0-100).",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+    },
+    "fullJson": {
+      "type": "string",
+      "title": "Full JSON Results",
+      "description": "Complete JSON dataset including officers, addresses, BIC codes, VIES details, and sanctions screening records.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?format=json"
+    },
+    "csvExport": {
+      "type": "string",
+      "title": "CSV Export (Clay / HubSpot / Compliance)",
+      "description": "Flattened CSV export ready for CRM enrichment and compliance spreadsheets.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?format=csv&view=overview"
+    }
+  }
+}

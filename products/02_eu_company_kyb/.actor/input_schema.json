@@ -1,0 +1,62 @@
+{
+  "title": "JOTRIX EU Company & KYB Compliance Enricher Input",
+  "description": "Verify European companies, EU VAT numbers (27 states), LEI codes, corporate status, officers, and sanctions risk using official government open-data APIs.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "companiesText": {
+      "title": "Companies or EU VAT Numbers (One Per Line)",
+      "type": "string",
+      "description": "Paste company names, EU VAT numbers (e.g. DE129273398), LEI codes, or 'Company Name | CountryCode' (e.g. 'Equinor | NO', 'Nokia Oyj | FI', 'Siemens | DE').",
+      "editor": "textarea",
+      "prefill": "Equinor | NO\nNokia Oyj | FI\nSiemens AG | DE\nRenault | FR"
+    },
+    "companies": {
+      "title": "Structured Company List (Optional JSON)",
+      "type": "array",
+      "description": "Optional list of company names or JSON objects: [{\"query\": \"Equinor\", \"country_code\": \"NO\", \"vat_number\": \"...\"}].",
+      "editor": "stringList"
+    },
+    "defaultCountryCode": {
+      "title": "Default Country Code (Optional)",
+      "type": "string",
+      "description": "Optional 2-letter ISO code (FR, NO, FI, GB, DE, NL, CH, ES, IT, BG...) applied when a line does not specify a country.",
+      "editor": "textfield"
+    },
+    "checkVies": {
+      "title": "Run Live EU VIES VAT Validation",
+      "type": "boolean",
+      "description": "Verify EU VAT numbers against the official European Commission VIES REST API.",
+      "default": true
+    },
+    "checkSanctions": {
+      "title": "Run Official Sanctions Screening (OFAC SDN & Consolidated)",
+      "type": "boolean",
+      "description": "Screen resolved legal entity names against official US Treasury OFAC SDN & Consolidated sanctions lists.",
+      "default": true
+    },
+    "ukCompaniesHouseApiKey": {
+      "title": "UK Companies House API Key (Optional)",
+      "type": "string",
+      "description": "Optional free UK Companies House API key to unlock full UK officers & insolvency profiles (GLEIF + Sanctions still run without it).",
+      "editor": "textfield",
+      "isSecret": true
+    },
+    "concurrency": {
+      "title": "Concurrency",
+      "type": "integer",
+      "description": "Number of companies verified in parallel (1 to 15).",
+      "default": 6,
+      "minimum": 1,
+      "maximum": 15
+    },
+    "maxCompanies": {
+      "title": "Max Companies",
+      "type": "integer",
+      "description": "Safety cap on total companies processed in one run.",
+      "default": 200,
+      "minimum": 1,
+      "maximum": 5000
+    }
+  }
+}

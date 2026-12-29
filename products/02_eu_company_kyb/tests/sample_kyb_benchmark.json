@@ -1,0 +1,448 @@
+[
+  {
+    "query": "Equinor",
+    "country_code": "NO",
+    "audited_at": "2026-12-29T17:17:18.721044+00:00",
+    "duration_ms": 362,
+    "success": true,
+    "error": null,
+    "legal_name": "EQUINOR ASA",
+    "entity_status": "ACTIVE",
+    "registration_number": "923609016",
+    "lei_code": "549300B2UB3TNAC1BS37",
+    "vat_number": null,
+    "vies_status": "NOT_CHECKED",
+    "sanctions_hit": false,
+    "kyb_trust_score": 90,
+    "risk_level": "LOW",
+    "sources_used": [
+      "NO_BRREG",
+      "GLEIF_LEI"
+    ],
+    "kyb_summary": "EQUINOR ASA: ACTIVE | LEI verified | Sanctions clear — KYB Trust Score 90/100 (LOW risk).",
+    "legal_form": "Allmennaksjeselskap",
+    "incorporation_date": "1972-09-18",
+    "industry_code": "06.100",
+    "industry_description": "Utvinning av råolje",
+    "employee_count": "21160",
+    "website": "www.equinor.com",
+    "bic_codes": [],
+    "address": {
+      "full_address": "Forusbeen 50, 4035, STAVANGER, Norge",
+      "street": "Forusbeen 50",
+      "postal_code": "4035",
+      "city": "STAVANGER",
+      "country_code": "NO"
+    },
+    "officers": [],
+    "flags": {
+      "entity_found": true,
+      "is_active": true,
+      "has_insolvency_or_liquidation": false,
+      "vat_valid": null,
+      "has_lei": true,
+      "sanctions_hit": false,
+      "officers_found": 0,
+      "sources_matched_count": 2
+    },
+    "vat": {
+      "vat_number": null,
+      "country_code": null,
+      "format_valid": false,
+      "vies_status": "NOT_CHECKED",
+      "vies_valid": null,
+      "registered_name": null,
+      "registered_address": null,
+      "checked_at": null,
+      "note": null
+    },
+    "sanctions": {
+      "checked": true,
+      "hit": false,
+      "sources_checked": [
+        "US_OFAC_SDN",
+        "US_OFAC_CONSOLIDATED"
+      ],
+      "matches": []
+    },
+    "findings": []
+  },
+  {
+    "query": "Nokia Oyj",
+    "country_code": "FI",
+    "audited_at": "2026-12-29T17:17:20.250418+00:00",
+    "duration_ms": 1887,
+    "success": true,
+    "error": null,
+    "legal_name": "Nokia Oyj",
+    "entity_status": "ACTIVE",
+    "registration_number": "0112038-9",
+    "lei_code": "549300A0JPRWG1KI7U06",
+    "vat_number": "FI01120389",
+    "vies_status": "VALID",
+    "sanctions_hit": false,
+    "kyb_trust_score": 100,
+    "risk_level": "LOW",
+    "sources_used": [
+      "FI_PRH_YTJ",
+      "GLEIF_LEI",
+      "EU_VIES"
+    ],
+    "kyb_summary": "Nokia Oyj: ACTIVE | VAT VALID | LEI verified | Sanctions clear — KYB Trust Score 100/100 (LOW risk).",
+    "legal_form": "K6VE",
+    "incorporation_date": "1896-12-19",
+    "industry_code": "70100",
+    "industry_description": "Activities of head offices",
+    "employee_count": null,
+    "website": "www.nokia.com",
+    "bic_codes": [
+      "NOOAFI21XXX"
+    ],
+    "address": {
+      "full_address": "Karakaari, 02610, ESBO, Finland",
+      "street": "Karakaari",
+      "postal_code": "02610",
+      "city": "ESBO",
+      "country_code": "FI"
+    },
+    "officers": [],
+    "flags": {
+      "entity_found": true,
+      "is_active": true,
+      "has_insolvency_or_liquidation": false,
+      "vat_valid": true,
+      "has_lei": true,
+      "sanctions_hit": false,
+      "officers_found": 0,
+      "sources_matched_count": 3
+    },
+    "vat": {
+      "vat_number": "FI01120389",
+      "country_code": "FI",
+      "format_valid": true,
+      "vies_status": "VALID",
+      "vies_valid": true,
+      "registered_name": "Nokia Oyj",
+      "registered_address": "c/oVero-osasto PL 226 00045 NOKIA GROUP",
+      "checked_at": "2026-12-29T17:17:19.755910+00:00",
+      "note": null
+    },
+    "sanctions": {
+      "checked": true,
+      "hit": false,
+      "sources_checked": [
+        "US_OFAC_SDN",
+        "US_OFAC_CONSOLIDATED"
+      ],
+      "matches": []
+    },
+    "findings": []
+  },
+  {
+    "query": "Renault",
+    "country_code": "FR",
+    "audited_at": "2026-12-29T17:17:22.517100+00:00",
+    "duration_ms": 4158,
+    "success": true,
+    "error": null,
+    "legal_name": "RENAULT",
+    "entity_status": "ACTIVE",
+    "registration_number": "982770919",
+    "lei_code": "969500F7JLTX36OUI695",
+    "vat_number": "FR00982770919",
+    "vies_status": "VALID",
+    "sanctions_hit": false,
+    "kyb_trust_score": 100,
+    "risk_level": "LOW",
+    "sources_used": [
+      "FR_INPI_SIRENE",
+      "GLEIF_LEI",
+      "EU_VIES"
+    ],
+    "kyb_summary": "RENAULT: ACTIVE | VAT VALID | LEI verified | Sanctions clear — KYB Trust Score 100/100 (LOW risk).",
+    "legal_form": "5499",
+    "incorporation_date": "2023-12-21",
+    "industry_code": "01.13Z",
+    "industry_description": null,
+    "employee_count": "6-9",
+    "website": null,
+    "bic_codes": [
+      "RENOFRPPXXX"
+    ],
+    "address": {
+      "full_address": "4 RUE DU BAS DE LA VILLE 76450 VITTEFLEUR",
+      "street": null,
+      "postal_code": "76450",
+      "city": "VITTEFLEUR",
+      "country_code": "FR"
+    },
+    "officers": [
+      {
+        "name": "FANNY NATHALIE CHRISTINE RENAULT (LECOSSOIS)",
+        "role": "Gérant",
+        "nationality": null,
+        "birth_year": "1991"
+      },
+      {
+        "name": "WILLIAM JOHN RÉMI RENAULT",
+        "role": "Gérant",
+        "nationality": null,
+        "birth_year": "1991"
+      }
+    ],
+    "flags": {
+      "entity_found": true,
+      "is_active": true,
+      "has_insolvency_or_liquidation": false,
+      "vat_valid": true,
+      "has_lei": true,
+      "sanctions_hit": false,
+      "officers_found": 2,
+      "sources_matched_count": 3
+    },
+    "vat": {
+      "vat_number": "FR00982770919",
+      "country_code": "FR",
+      "format_valid": true,
+      "vies_status": "VALID",
+      "vies_valid": true,
+      "registered_name": "SARL RENAULT",
+      "registered_address": "5 B LE HAMEL 76450 VITTEFLEUR",
+      "checked_at": "2026-12-29T17:17:18.640415+00:00",
+      "note": null
+    },
+    "sanctions": {
+      "checked": true,
+      "hit": false,
+      "sources_checked": [
+        "US_OFAC_SDN",
+        "US_OFAC_CONSOLIDATED"
+      ],
+      "matches": []
+    },
+    "findings": []
+  },
+  {
+    "query": "Siemens AG",
+    "country_code": "DE",
+    "audited_at": "2026-12-29T17:17:18.578075+00:00",
+    "duration_ms": 206,
+    "success": true,
+    "error": null,
+    "legal_name": "Siemens Healthineers AG",
+    "entity_status": "ACTIVE",
+    "registration_number": "HRB 237558",
+    "lei_code": "529900QBVWXMWANH7H45",
+    "vat_number": null,
+    "vies_status": "NOT_CHECKED",
+    "sanctions_hit": false,
+    "kyb_trust_score": 90,
+    "risk_level": "LOW",
+    "sources_used": [
+      "GLEIF_LEI"
+    ],
+    "kyb_summary": "Siemens Healthineers AG: ACTIVE | LEI verified | Sanctions clear — KYB Trust Score 90/100 (LOW risk).",
+    "legal_form": "6QQB",
+    "incorporation_date": "2017-12-11T23:00:00Z",
+    "industry_code": null,
+    "industry_description": null,
+    "employee_count": null,
+    "website": null,
+    "bic_codes": [
+      "SIHCDE8EXXX"
+    ],
+    "address": {
+      "full_address": "n.a, 80331, München, DE",
+      "street": "n.a",
+      "postal_code": "80331",
+      "city": "München",
+      "country_code": "DE"
+    },
+    "officers": [],
+    "flags": {
+      "entity_found": true,
+      "is_active": true,
+      "has_insolvency_or_liquidation": false,
+      "vat_valid": null,
+      "has_lei": true,
+      "sanctions_hit": false,
+      "officers_found": 0,
+      "sources_matched_count": 1
+    },
+    "vat": {
+      "vat_number": null,
+      "country_code": null,
+      "format_valid": false,
+      "vies_status": "NOT_CHECKED",
+      "vies_valid": null,
+      "registered_name": null,
+      "registered_address": null,
+      "checked_at": null,
+      "note": null
+    },
+    "sanctions": {
+      "checked": true,
+      "hit": false,
+      "sources_checked": [
+        "US_OFAC_SDN",
+        "US_OFAC_CONSOLIDATED"
+      ],
+      "matches": []
+    },
+    "findings": []
+  },
+  {
+    "query": "ASML Holding",
+    "country_code": "NL",
+    "audited_at": "2026-12-29T17:17:18.562266+00:00",
+    "duration_ms": 190,
+    "success": true,
+    "error": null,
+    "legal_name": "ASML Holding N.V.",
+    "entity_status": "ACTIVE",
+    "registration_number": "17085815",
+    "lei_code": "724500Y6DUVHQD6OXN27",
+    "vat_number": null,
+    "vies_status": "NOT_CHECKED",
+    "sanctions_hit": false,
+    "kyb_trust_score": 90,
+    "risk_level": "LOW",
+    "sources_used": [
+      "GLEIF_LEI"
+    ],
+    "kyb_summary": "ASML Holding N.V.: ACTIVE | LEI verified | Sanctions clear — KYB Trust Score 90/100 (LOW risk).",
+    "legal_form": "B5PM",
+    "incorporation_date": "1994-10-02T23:00:00Z",
+    "industry_code": null,
+    "industry_description": null,
+    "employee_count": null,
+    "website": null,
+    "bic_codes": [],
+    "address": {
+      "full_address": "De Run 6501, 5504DR, Veldhoven, NL",
+      "street": "De Run 6501",
+      "postal_code": "5504DR",
+      "city": "Veldhoven",
+      "country_code": "NL"
+    },
+    "officers": [],
+    "flags": {
+      "entity_found": true,
+      "is_active": true,
+      "has_insolvency_or_liquidation": false,
+      "vat_valid": null,
+      "has_lei": true,
+      "sanctions_hit": false,
+      "officers_found": 0,
+      "sources_matched_count": 1
+    },
+    "vat": {
+      "vat_number": null,
+      "country_code": null,
+      "format_valid": false,
+      "vies_status": "NOT_CHECKED",
+      "vies_valid": null,
+      "registered_name": null,
+      "registered_address": null,
+      "checked_at": null,
+      "note": null
+    },
+    "sanctions": {
+      "checked": true,
+      "hit": false,
+      "sources_checked": [
+        "US_OFAC_SDN",
+        "US_OFAC_CONSOLIDATED"
+      ],
+      "matches": []
+    },
+    "findings": []
+  },
+  {
+    "query": "Aerocaribbean Airlines",
+    "country_code": null,
+    "audited_at": "2026-12-29T17:17:18.739750+00:00",
+    "duration_ms": 367,
+    "success": true,
+    "error": null,
+    "legal_name": null,
+    "entity_status": "UNKNOWN",
+    "registration_number": null,
+    "lei_code": null,
+    "vat_number": null,
+    "vies_status": "NOT_CHECKED",
+    "sanctions_hit": true,
+    "kyb_trust_score": 10,
+    "risk_level": "CRITICAL",
+    "sources_used": [],
+    "kyb_summary": "Entity: UNKNOWN | SANCTIONS HIT — KYB Trust Score 10/100 (CRITICAL risk).",
+    "legal_form": null,
+    "incorporation_date": null,
+    "industry_code": null,
+    "industry_description": null,
+    "employee_count": null,
+    "website": null,
+    "bic_codes": [],
+    "address": {
+      "full_address": null,
+      "street": null,
+      "postal_code": null,
+      "city": null,
+      "country_code": null
+    },
+    "officers": [],
+    "flags": {
+      "entity_found": false,
+      "is_active": false,
+      "has_insolvency_or_liquidation": false,
+      "vat_valid": null,
+      "has_lei": false,
+      "sanctions_hit": true,
+      "officers_found": 0,
+      "sources_matched_count": 0
+    },
+    "vat": {
+      "vat_number": null,
+      "country_code": null,
+      "format_valid": false,
+      "vies_status": "NOT_CHECKED",
+      "vies_valid": null,
+      "registered_name": null,
+      "registered_address": null,
+      "checked_at": null,
+      "note": null
+    },
+    "sanctions": {
+      "checked": true,
+      "hit": true,
+      "sources_checked": [
+        "US_OFAC_SDN",
+        "US_OFAC_CONSOLIDATED"
+      ],
+      "matches": [
+        {
+          "source": "US_OFAC_SDN",
+          "matched_name": "AEROCARIBBEAN AIRLINES",
+          "program": "CUBA",
+          "entity_type": "entity",
+          "match_score": 1.0,
+          "reference_id": "36"
+        }
+      ]
+    },
+    "findings": [
+      {
+        "code": "ENTITY_NOT_FOUND",
+        "severity": "high",
+        "title": "Company not matched in connected official registries",
+        "detail": "No active record was located across queried European national registries, VIES, or GLEIF."
+      },
+      {
+        "code": "SANCTIONS_MATCH",
+        "severity": "critical",
+        "title": "Potential sanctions list hit detected",
+        "detail": "Matched official sanctions screening (AEROCARIBBEAN AIRLINES). Manual compliance review required."
+      }
+    ]
+  }
+]
