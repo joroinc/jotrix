@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: jotrix-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.gateway
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: JOTRIX_RAPIDAPI_SECRET
+        sync: false
+      - key: JOTRIX_API_KEYS
+        sync: false
