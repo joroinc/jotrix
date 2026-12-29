@@ -24,6 +24,8 @@ if str(AUDITOR_ROOT) not in sys.path:
 from src.engine import audit_domains_batch  # noqa: E402
 from src.models import AuditMode, AuditRequest, DomainAuditResult  # noqa: E402
 
+from .mcp_router import router as mcp_router  # noqa: E402
+
 app = FastAPI(
     title="JOTRIX — B2B Compliance & European Data Intelligence API",
     description=(
@@ -39,6 +41,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+
+app.include_router(mcp_router)
 
 
 def verify_access(
@@ -65,6 +69,33 @@ def verify_access(
 @app.get("/health", tags=["System"])
 async def health() -> dict[str, str]:
     return {"status": "ok", "brand": "JOTRIX", "version": "1.0.0"}
+
+
+@app.get("/.well-known/ai-catalog.json", tags=["System"])
+async def ai_catalog() -> dict[str, object]:
+    """PulseMCP / AI Catalog auto-discovery manifest for all JOTRIX MCP endpoints."""
+    return {
+        "schema_version": "1.0",
+        "publisher": {
+            "name": "JOTRIX",
+            "url": "https://github.com/joroinc/jotrix",
+        },
+        "servers": [
+            {
+                "name": "jotrix-website-compliance-auditor",
+                "title": "JOTRIX Website Compliance, GDPR, Pixel & Security Auditor",
+                "description": (
+                    "Audit websites for GDPR cookie consent banners (22+ CMPs), pre-consent tracking "
+                    "pixels (Meta, GA4, TikTok, LinkedIn, Hotjar, Clarity), privacy & imprint legal "
+                    "pages, SSL certificates, HTTP security headers, and tech stack."
+                ),
+                "url": "https://jotrix-api.onrender.com/mcp",
+                "transport": "streamable-http",
+                "repository": "https://github.com/joroinc/jotrix",
+                "homepage": "https://apify.com/jotrix/website-compliance-auditor",
+            }
+        ],
+    }
 
 
 @app.get("/", tags=["System"])
