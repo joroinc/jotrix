@@ -86,36 +86,21 @@ async def main() -> None:
 
             budget_exhausted = False
             for res in results:
-                payload = res.model_dump()
+                payload = res.model_dump(exclude_none=True)
                 processed += 1
                 if res.success:
                     succeeded += 1
-
-                # Charge PPE only for successfully audited domains (fair & high-trust pricing!)
-                if res.success:
+                    await Actor.push_data(payload)
                     try:
-                        charge_res = await Actor.push_data(
-                            payload,
-                            event_name=event_name,
-                        )
-                        if charge_res is not None and getattr(
-                            charge_res, "event_charge_limit_reached", False
-                        ):
+                        charge_res = await Actor.charge(event_name=event_name)
+                        if getattr(charge_res, "event_charge_limit_reached", False):
                             Actor.log.info(
                                 "User Pay-Per-Event spending limit reached. Stopping cleanly."
                             )
                             budget_exhausted = True
                             break
-                    except TypeError:
-                        # Fallback for older apify SDK signatures or local runs without PPE config
-                        await Actor.push_data(payload)
-                        try:
-                            charge_res = await Actor.charge(event_name=event_name)
-                            if getattr(charge_res, "event_charge_limit_reached", False):
-                                budget_exhausted = True
-                                break
-                        except Exception:
-                            pass
+                    except Exception as exc:
+                        Actor.log.warning(f"Charge skipped/error: {exc}")
                 else:
                     await Actor.push_data(payload)
 

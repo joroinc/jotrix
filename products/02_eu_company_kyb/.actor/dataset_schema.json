@@ -4,12 +4,12 @@
     "type": "object",
     "properties": {
       "legal_name": {
-        "type": "string",
+        "type": ["string", "null"],
         "title": "Legal Name",
         "description": "Official registered company name."
       },
       "country_code": {
-        "type": "string",
+        "type": ["string", "null"],
         "title": "Country",
         "description": "2-letter ISO country code."
       },
@@ -29,12 +29,12 @@
         "description": "LOW, MEDIUM, HIGH, or CRITICAL."
       },
       "registration_number": {
-        "type": "string",
+        "type": ["string", "null"],
         "title": "Registration No.",
         "description": "Official national registration ID (SIREN, OrgNr, Business ID, Company No, HRB)."
       },
       "vat_number": {
-        "type": "string",
+        "type": ["string", "null"],
         "title": "EU VAT Number",
         "description": "Normalized EU VAT identifier."
       },
@@ -44,7 +44,7 @@
         "description": "VALID, INVALID, FORMAT_INVALID, MEMBER_STATE_BUSY, or NOT_CHECKED."
       },
       "lei_code": {
-        "type": "string",
+        "type": ["string", "null"],
         "title": "LEI Code",
         "description": "20-character Global Legal Entity Identifier (GLEIF)."
       },

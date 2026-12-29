@@ -51,7 +51,7 @@
         "description": "Factual 1-sentence compliance finding ready for CRM or outreach workflows."
       },
       "http_status": {
-        "type": "integer",
+        "type": ["integer", "null"],
         "title": "HTTP Status",
         "description": "Final HTTP status code returned by the website.",
         "example": 200
