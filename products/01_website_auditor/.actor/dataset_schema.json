@@ -1,0 +1,38 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "Compliance Audit Overview",
+      "transformation": {
+        "fields": [
+          "domain",
+          "compliance_score",
+          "risk_level",
+          "security_grade",
+          "pre_consent_trackers",
+          "cmp_detected",
+          "tech_stack",
+          "outreach_hook",
+          "http_status",
+          "duration_ms"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "domain": { "label": "Domain", "format": "text" },
+          "compliance_score": { "label": "Score (0-100)", "format": "number" },
+          "risk_level": { "label": "Risk", "format": "text" },
+          "security_grade": { "label": "Sec Grade", "format": "text" },
+          "pre_consent_trackers": { "label": "Pre-Consent Trackers", "format": "array" },
+          "cmp_detected": { "label": "CMP / Banner", "format": "array" },
+          "tech_stack": { "label": "Tech Stack", "format": "array" },
+          "outreach_hook": { "label": "B2B Outreach Summary", "format": "text" },
+          "http_status": { "label": "HTTP", "format": "number" },
+          "duration_ms": { "label": "Time (ms)", "format": "number" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "name": "JOTRIX — Automated Website GDPR & Pixel Leak Lead Auditor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { url: 'https://example-shop-1.com' } },\n  { json: { url: 'https://example-shop-2.com' } }\n];"
+      },
+      "id": "sample-domains",
+      "name": "Target Domains (Replace with Google Sheets / HubSpot / Clay)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://YOUR-JOTRIX-API-HOST/v1/audit",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $json.url }}"
+            },
+            {
+              "name": "mode",
+              "value": "fast"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_JOTRIX_OR_RAPIDAPI_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "jotrix-audit",
+      "name": "JOTRIX Website Compliance Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.risk_level }}",
+              "operation": "regex",
+              "value2": "^(HIGH|CRITICAL)$"
+            }
+          ]
+        }
+      },
+      "id": "filter-high-risk",
+      "name": "Filter HIGH / CRITICAL Risk Leads",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Target Domains (Replace with Google Sheets / HubSpot / Clay)", "type": "main", "index": 0 }]]
+    },
+    "Target Domains (Replace with Google Sheets / HubSpot / Clay)": {
+      "main": [[{ "node": "JOTRIX Website Compliance Audit", "type": "main", "index": 0 }]]
+    },
+    "JOTRIX Website Compliance Audit": {
+      "main": [[{ "node": "Filter HIGH / CRITICAL Risk Leads", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
