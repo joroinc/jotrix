@@ -194,7 +194,8 @@ VALID_TOOL_NAMES = {t["name"] for t in MCP_TOOLS}
 
 
 def _is_authenticated(request: Request) -> bool:
-    expected_rapidapi = os.getenv("JOTRIX_RAPIDAPI_SECRET", "").strip()
+    expected_rapidapi_raw = os.getenv("JOTRIX_RAPIDAPI_SECRET", "").strip()
+    expected_rapidapi_set = {s.strip() for s in expected_rapidapi_raw.split(",") if s.strip()}
     allowed_keys_raw = os.getenv("JOTRIX_API_KEYS", "").strip()
     allowed_keys = {k.strip() for k in allowed_keys_raw.split(",") if k.strip()}
 
@@ -203,7 +204,7 @@ def _is_authenticated(request: Request) -> bool:
     api_key = (request.headers.get("x-api-key") or bearer_token).strip()
     rapidapi_secret = (request.headers.get("x-rapidapi-proxy-secret") or "").strip()
 
-    if expected_rapidapi and rapidapi_secret == expected_rapidapi:
+    if expected_rapidapi_set and rapidapi_secret in expected_rapidapi_set:
         return True
     if allowed_keys and api_key in allowed_keys:
         return True
@@ -232,6 +233,18 @@ def _jsonrpc_error(req_id: Any, code: int, message: str, status_code: int = 200)
     return JSONResponse(
         status_code=status_code,
         content={"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}},
+        media_type="application/json",
+    )
+
+
+@router.get("/mcp/.well-known/glama.json")
+async def glama_connector_claim() -> JSONResponse:
+    """Glama connector ownership verification endpoint."""
+    return JSONResponse(
+        content={
+            "$schema": "https://glama.ai/mcp/schemas/connector.json",
+            "claim": "glama_claim_Ea5fykrfZUJNauD_r0xU-_cRPVcwEU0P",
+        },
         media_type="application/json",
     )
 

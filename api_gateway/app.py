@@ -65,15 +65,16 @@ def verify_access(
     x_rapidapi_proxy_secret: Annotated[str | None, Header()] = None,
     x_api_key: Annotated[str | None, Header()] = None,
 ) -> None:
-    """Enforce RapidAPI proxy secret or direct JOTRIX API key when configured via environment vars."""
-    expected_rapidapi = os.getenv("JOTRIX_RAPIDAPI_SECRET", "").strip()
+    """Enforce RapidAPI proxy secret(s) (comma-separated) or direct JOTRIX API key when configured."""
+    expected_rapidapi_raw = os.getenv("JOTRIX_RAPIDAPI_SECRET", "").strip()
+    expected_rapidapi_set = {s.strip() for s in expected_rapidapi_raw.split(",") if s.strip()}
     allowed_keys_raw = os.getenv("JOTRIX_API_KEYS", "").strip()
     allowed_keys = {k.strip() for k in allowed_keys_raw.split(",") if k.strip()}
 
-    if not expected_rapidapi and not allowed_keys:
+    if not expected_rapidapi_set and not allowed_keys:
         return
 
-    if expected_rapidapi and x_rapidapi_proxy_secret == expected_rapidapi:
+    if expected_rapidapi_set and x_rapidapi_proxy_secret in expected_rapidapi_set:
         return
 
     if allowed_keys and x_api_key in allowed_keys:
