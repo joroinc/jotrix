@@ -32,6 +32,19 @@ Verify and enrich **European businesses in real time** via 100% official open-da
 
 ---
 
+### 3. EU Public Tenders & Contract Award Signals (TED, UK, FR, CH)
+Search live European public procurement RFPs AND B2B contract award winners via 4 official open-data APIs:
+- **EU TED Search API v3** (27 EU member states + EEA)
+- **UK Find a Tender OCDS API** (UK public tenders & awarded contracts)
+- **France BOAMP OpenDataSoft API** (1.7M+ French national & municipal tenders)
+- **Switzerland Simap.ch API v2** (Swiss federal, cantonal & municipal procurement)
+
+**Use Hosted (Zero Setup):**
+- **Apify Store (Pay-Per-Event + MCP):** https://apify.com/jotrix/eu-public-tenders-awards-api
+- **RapidAPI Hub / Hosted MCP:** `https://jotrix-api.onrender.com/mcp`
+
+---
+
 ## Connect to AI Agents via MCP (Claude, Cursor, VS Code, Windsurf)
 
 ### Option A: Hosted Remote MCP (Recommended — Zero Install)
@@ -61,10 +74,12 @@ python -m src.mcp_server
 - `audit_websites_batch(urls, mode="fast", concurrency=5)` — Audit up to 25 websites concurrently.
 - `verify_eu_company_kyb(query, country_code, vat_number, check_sanctions=True)` — Verify European companies across official registries, VIES VAT, GLEIF LEI, and OFAC sanctions.
 - `validate_eu_vat(vat_number)` — Live European Commission VIES VAT verification across all 27 EU states.
+- `search_eu_public_tenders(query, country_code, cpv_code, days_back, limit)` — Search live open European public tenders across TED, UK FTS, France BOAMP, and Swiss Simap.
+- `get_eu_contract_awards(query, country_code, cpv_code, days_back, limit)` — Retrieve B2B contract award signals showing companies that just won European government budgets.
 
 ---
 
 ## Roadmap
 - [x] **Product #1:** Website Compliance, GDPR, Pixel & Security Auditor *(Live on Apify Store + RapidAPI + MCP)*
-- [x] **Product #2:** Unified EU Company Registry, VIES VAT, GLEIF & Sanctions KYB Enricher *(Apify Store + RapidAPI + MCP)*
-- [ ] **Product #3:** EU Public Procurement (TED + National Tenders) AI Intelligence
+- [x] **Product #2:** Unified EU Company Registry, VIES VAT, GLEIF & Sanctions KYB Enricher *(Live on Apify Store + RapidAPI + MCP)*
+- [x] **Product #3:** EU Public Tenders & Contract Award Signals *(Apify Store + RapidAPI + MCP)*

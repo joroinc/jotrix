@@ -1,0 +1,66 @@
+{
+  "title": "JOTRIX EU Public Tenders & Contract Award Signals Input",
+  "description": "Query live European open tenders and contract award winners across EU TED, UK Find a Tender, France BOAMP, and Switzerland Simap.ch.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "query": {
+      "title": "Search Keyword (Optional)",
+      "type": "string",
+      "description": "Keyword to match in tender titles/descriptions (e.g. 'software', 'cloud', 'cybersecurity', 'solar', 'medical'). Leave blank for latest notices.",
+      "editor": "textfield",
+      "prefill": "software"
+    },
+    "noticeMode": {
+      "title": "Notice Mode",
+      "type": "string",
+      "description": "Choose 'open_tenders' for active RFPs you can bid on, 'award_signals' for companies that just won fresh government budgets (B2B leads), or 'all'.",
+      "default": "all",
+      "enum": ["all", "open_tenders", "award_signals"],
+      "enumTitles": [
+        "All Notices (Open Tenders + Contract Awards)",
+        "Open Tenders Only (Active Bidding Opportunities)",
+        "Contract Award Signals Only (Winning Vendors)"
+      ]
+    },
+    "sources": {
+      "title": "Official Portals to Query",
+      "type": "array",
+      "description": "Select which official European procurement open-data portals to query in parallel.",
+      "default": ["EU_TED", "UK_FTS", "FR_BOAMP", "CH_SIMAP"],
+      "items": {
+        "type": "string",
+        "enum": ["EU_TED", "UK_FTS", "FR_BOAMP", "CH_SIMAP"]
+      },
+      "editor": "select"
+    },
+    "countryCode": {
+      "title": "Country Filter (Optional 2-Letter ISO)",
+      "type": "string",
+      "description": "Optional 2-letter country filter (e.g. DE, FR, GB, CH, NL, ES, IT, PL, SE, BG). Leave empty for pan-European results.",
+      "editor": "textfield"
+    },
+    "cpvCode": {
+      "title": "CPV Sector Code Prefix (Optional)",
+      "type": "string",
+      "description": "Optional CPV division or 8-digit code (e.g. '72' for IT/Software, '45' for Construction, '33' for Medical, '79' for Consulting, '09' for Energy).",
+      "editor": "textfield"
+    },
+    "daysBack": {
+      "title": "Lookback Window (Days)",
+      "type": "integer",
+      "description": "How many days back to search for newly published notices (1 to 90).",
+      "default": 14,
+      "minimum": 1,
+      "maximum": 90
+    },
+    "maxResults": {
+      "title": "Max Results",
+      "type": "integer",
+      "description": "Maximum number of normalized tender/award records to return (1 to 200).",
+      "default": 25,
+      "minimum": 1,
+      "maximum": 200
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "JOTRIX EU Public Tenders & Award Signals Results",
+  "description": "Normalized European procurement notices and B2B contract award signals across TED, UK FTS, BOAMP, and Simap.",
+  "type": "object",
+  "properties": {
+    "overview": {
+      "type": "string",
+      "title": "Tenders & Awards Overview",
+      "description": "Table of matched tenders and winning vendors with country, buyer, budget, deadline, CPV sector, and direct portal links.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+    },
+    "fullJson": {
+      "type": "string",
+      "title": "Full JSON Dataset",
+      "description": "Complete normalized JSON payload ready for n8n, Make, Clay, CRM, or AI agents.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?format=json"
+    },
+    "csvExport": {
+      "type": "string",
+      "title": "CSV Export",
+      "description": "Spreadsheet-ready CSV export of tenders and contract award winners.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?format=csv&view=overview"
+    }
+  }
+}

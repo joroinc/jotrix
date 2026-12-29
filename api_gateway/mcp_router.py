@@ -22,23 +22,26 @@ from .loader import load_product_package
 
 load_product_package("jotrix_auditor", "01_website_auditor")
 load_product_package("jotrix_kyb", "02_eu_company_kyb")
+load_product_package("jotrix_tenders", "03_eu_tenders")
 
 _auditor_engine = importlib.import_module("jotrix_auditor.engine")
 _kyb_engine = importlib.import_module("jotrix_kyb.engine")
 _kyb_models = importlib.import_module("jotrix_kyb.models")
 _kyb_registries = importlib.import_module("jotrix_kyb.registries")
+_tenders_engine = importlib.import_module("jotrix_tenders.engine")
 
 audit_domains_batch = _auditor_engine.audit_domains_batch
 verify_companies_batch = _kyb_engine.verify_companies_batch
 CompanyLookupItem = _kyb_models.CompanyLookupItem
 check_eu_vies = _kyb_registries.check_eu_vies
+search_european_tenders = _tenders_engine.search_european_tenders
 
 router = APIRouter(tags=["MCP"])
 
 PROTOCOL_VERSION = "2025-03-26"
 SERVER_INFO = {
     "name": "jotrix-compliance-mcp",
-    "version": "1.1.0",
+    "version": "1.2.0",
 }
 
 FREE_CALLS_PER_HOUR = 3
@@ -182,6 +185,57 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
         "annotations": {
             "title": "Validate EU VAT Number (VIES)",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
+    },
+    {
+        "name": "search_eu_public_tenders",
+        "description": (
+            "Search live European public procurement tenders across 4 official government APIs: "
+            "EU TED v3 (27 EU states), UK Find a Tender (OCDS), France BOAMP, and Switzerland Simap.ch. "
+            "Filter by keyword, country, CPV sector code (e.g. '72' IT, '45' Construction), and lookback days."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Optional search keyword (e.g. 'software', 'cloud', 'solar')."},
+                "country_code": {"type": "string", "description": "Optional 2-letter ISO country code (DE, FR, GB, CH, NL, BG...)."},
+                "cpv_code": {"type": "string", "description": "Optional CPV sector prefix (e.g. '72' IT, '33' Medical, '45' Construction)."},
+                "days_back": {"type": "integer", "default": 14, "minimum": 1, "maximum": 90},
+                "limit": {"type": "integer", "default": 10, "minimum": 1, "maximum": 25},
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {
+            "title": "Search European Public Tenders (TED, UK, FR, CH)",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
+    },
+    {
+        "name": "get_eu_contract_awards",
+        "description": (
+            "Retrieve recent European government contract award signals showing which vendors just won "
+            "public sector budgets across EU TED, UK Find a Tender, France BOAMP, and Swiss Simap.ch."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Optional keyword filter (e.g. 'software', 'consulting')."},
+                "country_code": {"type": "string", "description": "Optional 2-letter ISO country code (DE, FR, GB, CH...)."},
+                "cpv_code": {"type": "string", "description": "Optional CPV sector prefix."},
+                "days_back": {"type": "integer", "default": 14, "minimum": 1, "maximum": 90},
+                "limit": {"type": "integer", "default": 10, "minimum": 1, "maximum": 25},
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {
+            "title": "Get EU Government Contract Award Signals",
             "readOnlyHint": True,
             "destructiveHint": False,
             "idempotentHint": True,
@@ -387,13 +441,29 @@ async def mcp_post(request: Request) -> Response:
                 concurrency=1,
             )
             data = results[0].model_dump()
-        else:  # validate_eu_vat
+        elif tool_name == "validate_eu_vat":
             vat = (arguments.get("vat_number") or "").strip()
             if not vat:
                 return _jsonrpc_error(req_id, -32602, "Missing required argument: vat_number")
             async with httpx.AsyncClient(headers={"User-Agent": "JOTRIX-EU-KYB/1.0"}) as client:
                 vat_res = await check_eu_vies(vat, client)
             data = vat_res.model_dump()
+        else:  # search_eu_public_tenders or get_eu_contract_awards
+            q = (arguments.get("query") or "").strip() or None
+            cc = (arguments.get("country_code") or "").strip() or None
+            cpv = (arguments.get("cpv_code") or "").strip() or None
+            days = max(1, min(int(arguments.get("days_back", 14)), 90))
+            lim = max(1, min(int(arguments.get("limit", 10)), 25 if authed else 5))
+            mode_val = "award_signals" if tool_name == "get_eu_contract_awards" else "open_tenders"
+            t_res = await search_european_tenders(
+                query=q,
+                country_code=cc,
+                cpv_prefix=cpv,
+                notice_mode=mode_val,
+                days_back=days,
+                max_results=lim,
+            )
+            data = t_res.model_dump()
 
         if not authed and isinstance(data, dict):
             data["_jotrix_tier"] = {

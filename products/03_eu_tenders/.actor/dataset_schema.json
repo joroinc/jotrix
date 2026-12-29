@@ -1,0 +1,68 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "type": "object",
+    "properties": {
+      "source": { "type": "string", "title": "Portal Source" },
+      "notice_id": { "type": "string", "title": "Notice ID" },
+      "notice_kind": { "type": "string", "title": "Notice Kind" },
+      "country_code": { "type": ["string", "null"], "title": "Country" },
+      "title": { "type": "string", "title": "Tender Title" },
+      "buyer_name": { "type": ["string", "null"], "title": "Contracting Authority" },
+      "publication_date": { "type": ["string", "null"], "title": "Published" },
+      "deadline_date": { "type": ["string", "null"], "title": "Deadline" },
+      "days_until_deadline": { "type": ["integer", "null"], "title": "Days Left" },
+      "estimated_value": { "type": ["number", "null"], "title": "Est. Value" },
+      "awarded_value": { "type": ["number", "null"], "title": "Awarded Value" },
+      "currency": { "type": ["string", "null"], "title": "Currency" },
+      "sector": { "type": ["string", "null"], "title": "CPV Sector" },
+      "winner_names": {
+        "type": "array",
+        "title": "Winning Vendors",
+        "items": { "type": "string" }
+      },
+      "notice_url": { "type": ["string", "null"], "title": "Official Link" },
+      "summary": { "type": "string", "title": "Executive Summary" }
+    }
+  },
+  "views": {
+    "overview": {
+      "title": "Tenders & Award Signals Overview",
+      "transformation": {
+        "fields": [
+          "source",
+          "notice_kind",
+          "country_code",
+          "title",
+          "buyer_name",
+          "publication_date",
+          "deadline_date",
+          "estimated_value",
+          "awarded_value",
+          "currency",
+          "sector",
+          "winner_names",
+          "notice_url"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "source": { "label": "Portal", "format": "text" },
+          "notice_kind": { "label": "Type", "format": "text" },
+          "country_code": { "label": "CC", "format": "text" },
+          "title": { "label": "Title", "format": "text" },
+          "buyer_name": { "label": "Buyer", "format": "text" },
+          "publication_date": { "label": "Published", "format": "text" },
+          "deadline_date": { "label": "Deadline", "format": "text" },
+          "estimated_value": { "label": "Est. Value", "format": "number" },
+          "awarded_value": { "label": "Awarded", "format": "number" },
+          "currency": { "label": "Cur", "format": "text" },
+          "sector": { "label": "Sector", "format": "text" },
+          "winner_names": { "label": "Winners", "format": "array" },
+          "notice_url": { "label": "Link", "format": "link" }
+        }
+      }
+    }
+  }
+}

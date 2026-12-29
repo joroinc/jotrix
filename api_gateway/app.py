@@ -20,12 +20,15 @@ from .loader import load_product_package
 # Load isolated product packages without `src` namespace collisions
 load_product_package("jotrix_auditor", "01_website_auditor")
 load_product_package("jotrix_kyb", "02_eu_company_kyb")
+load_product_package("jotrix_tenders", "03_eu_tenders")
 
 _auditor_engine = importlib.import_module("jotrix_auditor.engine")
 _auditor_models = importlib.import_module("jotrix_auditor.models")
 _kyb_engine = importlib.import_module("jotrix_kyb.engine")
 _kyb_models = importlib.import_module("jotrix_kyb.models")
 _kyb_registries = importlib.import_module("jotrix_kyb.registries")
+_tenders_engine = importlib.import_module("jotrix_tenders.engine")
+_tenders_models = importlib.import_module("jotrix_tenders.models")
 
 audit_domains_batch = _auditor_engine.audit_domains_batch
 AuditMode = _auditor_models.AuditMode
@@ -39,6 +42,11 @@ CompanyLookupItem = _kyb_models.CompanyLookupItem
 VATVerification = _kyb_models.VATVerification
 check_eu_vies = _kyb_registries.check_eu_vies
 
+search_european_tenders = _tenders_engine.search_european_tenders
+NoticeFilterMode = _tenders_models.NoticeFilterMode
+PortalSource = _tenders_models.PortalSource
+TenderSearchResponse = _tenders_models.TenderSearchResponse
+
 from .mcp_router import router as mcp_router  # noqa: E402
 
 app = FastAPI(
@@ -48,7 +56,7 @@ app = FastAPI(
         "European Company KYB/Compliance Verification (VIES VAT, National Registries, GLEIF, Sanctions), "
         "and EU Public Procurement Intelligence."
     ),
-    version="1.1.0",
+    version="1.2.0",
 )
 
 app.add_middleware(
@@ -85,7 +93,7 @@ def verify_access(
 
 @app.get("/health", tags=["System"])
 async def health() -> dict[str, str]:
-    return {"status": "ok", "brand": "JOTRIX", "version": "1.1.0"}
+    return {"status": "ok", "brand": "JOTRIX", "version": "1.2.0"}
 
 
 @app.get("/.well-known/ai-catalog.json", tags=["System"])
@@ -100,12 +108,12 @@ async def ai_catalog() -> dict[str, object]:
         "servers": [
             {
                 "name": "jotrix-compliance-mcp",
-                "title": "JOTRIX B2B Compliance, GDPR Auditor & EU Company KYB MCP",
+                "title": "JOTRIX B2B Compliance, EU Company KYB & Public Tenders MCP",
                 "description": (
-                    "All-in-one B2B compliance MCP server: (1) Audit websites for GDPR cookie banners, "
-                    "pre-consent tracking pixels, legal pages, SSL & security headers; (2) Verify European "
-                    "companies across EU VIES VAT (27 states), France INPI/SIRENE, Norway Brreg, Finland PRH, "
-                    "UK Companies House, GLEIF LEI, and OFAC sanctions."
+                    "All-in-one European B2B compliance & intelligence MCP server: "
+                    "(1) Website GDPR, CMP, pre-consent pixel & security audits; "
+                    "(2) EU Company KYB across VIES VAT (27 states), FR/NO/FI/UK registries, GLEIF LEI & OFAC sanctions; "
+                    "(3) EU Public Tenders & Contract Award Signals (EU TED, UK Find a Tender, France BOAMP, Switzerland Simap)."
                 ),
                 "url": "https://jotrix-api.onrender.com/mcp",
                 "transport": "streamable-http",
@@ -120,7 +128,7 @@ async def ai_catalog() -> dict[str, object]:
 async def root() -> dict[str, object]:
     return {
         "brand": "JOTRIX",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "products": {
             "website_compliance_auditor": {
                 "single_audit": "GET /v1/audit?url=stripe.com",
@@ -132,6 +140,11 @@ async def root() -> dict[str, object]:
                 "verify_batch": "POST /v1/company/verify/batch",
                 "validate_vat": "GET /v1/vat/validate?vat_number=DE129273398",
                 "apify_store": "https://apify.com/jotrix/eu-company-kyb-enricher",
+            },
+            "eu_public_tenders": {
+                "search_tenders": "GET /v1/tenders/search?query=software&days_back=14&limit=10",
+                "award_signals": "GET /v1/tenders/awards?query=cloud&days_back=14&limit=10",
+                "apify_store": "https://apify.com/jotrix/eu-public-tenders-awards-api",
             },
         },
         "mcp_endpoint": "POST /mcp",
@@ -252,3 +265,82 @@ async def validate_eu_vat_endpoint(
 
     async with httpx.AsyncClient(headers={"User-Agent": "JOTRIX-EU-KYB/1.0"}) as client:
         return await check_eu_vies(vat_number, client)
+
+
+# ---------------------------------------------------------------------------
+# Product #3: EU Public Tenders & Contract Award Signals (TED, UK, FR, CH)
+# ---------------------------------------------------------------------------
+
+def _parse_sources_param(sources: str | None) -> list[PortalSource] | None:
+    if not sources or not sources.strip():
+        return None
+    allowed = {"EU_TED", "UK_FTS", "FR_BOAMP", "CH_SIMAP"}
+    parsed = [s.strip().upper() for s in sources.split(",") if s.strip().upper() in allowed]
+    return parsed or None  # type: ignore[return-value]
+
+
+@app.get(
+    "/v1/tenders/search",
+    response_model=TenderSearchResponse,
+    dependencies=[Depends(verify_access)],
+    tags=["EU Public Tenders & Award Signals"],
+    summary="Search live European public tenders & contract awards across EU TED, UK FTS, France BOAMP & Swiss Simap",
+)
+async def search_tenders_endpoint(
+    query: str | None = Query(default=None, description="Keyword filter (e.g. software, cloud, medical, solar)"),
+    notice_mode: NoticeFilterMode = Query(
+        default="all", description="all, open_tenders (active RFPs), or award_signals (winning vendors)"
+    ),
+    sources: str | None = Query(
+        default=None,
+        description="Comma-separated portals: EU_TED,UK_FTS,FR_BOAMP,CH_SIMAP (default: all)",
+    ),
+    country_code: str | None = Query(
+        default=None, description="Optional 2-letter ISO country code (DE, FR, GB, CH, NL, ES, IT, PL, BG...)"
+    ),
+    cpv_code: str | None = Query(
+        default=None, description="Optional CPV sector prefix (e.g. 72 for IT, 45 Construction, 33 Medical)"
+    ),
+    days_back: int = Query(default=14, ge=1, le=90, description="Lookback window in days (1-90)"),
+    limit: int = Query(default=20, ge=1, le=100, description="Max results to return (1-100)"),
+) -> TenderSearchResponse:
+    return await search_european_tenders(
+        query=query,
+        sources=_parse_sources_param(sources),
+        country_code=country_code,
+        cpv_prefix=cpv_code,
+        notice_mode=notice_mode,
+        days_back=days_back,
+        max_results=limit,
+    )
+
+
+@app.get(
+    "/v1/tenders/awards",
+    response_model=TenderSearchResponse,
+    dependencies=[Depends(verify_access)],
+    tags=["EU Public Tenders & Award Signals"],
+    summary="Fetch recent B2B contract award signals (companies that just won European government contracts)",
+)
+async def contract_awards_endpoint(
+    query: str | None = Query(default=None, description="Keyword filter (e.g. software, consulting, construction)"),
+    sources: str | None = Query(
+        default=None,
+        description="Comma-separated portals: EU_TED,UK_FTS,FR_BOAMP,CH_SIMAP (default: all)",
+    ),
+    country_code: str | None = Query(
+        default=None, description="Optional 2-letter ISO country code (DE, FR, GB, CH, NL, ES, IT, BG...)"
+    ),
+    cpv_code: str | None = Query(default=None, description="Optional CPV sector prefix (e.g. 72, 45, 33, 79)"),
+    days_back: int = Query(default=14, ge=1, le=90, description="Lookback window in days (1-90)"),
+    limit: int = Query(default=20, ge=1, le=100, description="Max results to return (1-100)"),
+) -> TenderSearchResponse:
+    return await search_european_tenders(
+        query=query,
+        sources=_parse_sources_param(sources),
+        country_code=country_code,
+        cpv_prefix=cpv_code,
+        notice_mode="award_signals",
+        days_back=days_back,
+        max_results=limit,
+    )

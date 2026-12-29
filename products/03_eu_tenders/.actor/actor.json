@@ -1,0 +1,19 @@
+{
+  "actorSpecification": 1,
+  "name": "eu-public-tenders-awards-api",
+  "title": "EU Public Tenders & Contract Award Signals (TED, UK, FR, CH)",
+  "description": "Search live European public procurement tenders AND B2B contract award signals (who just won government budgets) across 4 official open-data APIs: EU TED v3 (27 EU states), UK Find a Tender (OCDS), France BOAMP, and Switzerland Simap.ch. Filter by keyword, CPV sector, country, and deadline.",
+  "version": "1.0",
+  "buildTag": "latest",
+  "meta": {
+    "templateId": "python-start"
+  },
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "dockerfile": "../Dockerfile",
+  "minMemoryMbytes": 256,
+  "defaultMemoryMbytes": 512,
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  }
+}
