@@ -3,6 +3,45 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## JOTRIX — Daily EU Government Contract Award Winner Radar\n\n### What this workflow does\nRuns every morning to pull fresh **B2B Contract Award Signals** (companies that just won European government budgets) across 4 official open-data APIs: **EU TED v3 (27 EU states)**, **UK Find a Tender (OCDS)**, **France BOAMP**, and **Switzerland Simap.ch**.\n\n### Setup (2 minutes)\n1. Copy your Apify API token from **Apify Console → Settings → Integrations**.\n2. Open **JOTRIX Fetch Fresh EU Contract Award Winners** and replace `YOUR_APIFY_API_TOKEN`.\n3. Customize `query` (e.g. `software`, `cloud`, `solar`, `medical`), `noticeMode` (`award_signals` or `open_tenders`), and optional `countryCode` / `cpvCode`.\n4. Connect the `true` output of **Keep Confirmed Contract Winners** to Slack, Gmail, Google Sheets, or HubSpot.",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Setup & Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, -100]
+    },
+    {
+      "parameters": {
+        "content": "### Step 2: Query 4 Official EU Portals\nCalls `jotrix/eu-public-tenders-awards-api` in parallel (~1 second total) and normalizes buyers, winning vendor names, budgets, CPV sectors, and portal URLs.",
+        "height": 160,
+        "width": 280,
+        "color": 5
+      },
+      "id": "sticky-step2",
+      "name": "Sticky Note — Multi-Portal Fetch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [440, 440]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Deliver Warm B2B Leads\nFilters notices with confirmed `has_award_signal == true`. Attach Slack, Email, Clay, or CRM nodes downstream to act on newly funded winners immediately.",
+        "height": 160,
+        "width": 270,
+        "color": 3
+      },
+      "id": "sticky-step3",
+      "name": "Sticky Note — Downstream Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 440]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [{ "field": "days", "daysInterval": 1 }]
         }
@@ -11,7 +50,7 @@
       "name": "Daily Schedule (08:00)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [220, 280]
     },
     {
       "parameters": {
@@ -35,7 +74,7 @@
       "name": "JOTRIX Fetch Fresh EU Contract Award Winners",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [480, 280]
     },
     {
       "parameters": {
@@ -52,7 +91,7 @@
       "name": "Keep Confirmed Contract Winners",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [760, 300]
+      "position": [760, 280]
     }
   ],
   "connections": {

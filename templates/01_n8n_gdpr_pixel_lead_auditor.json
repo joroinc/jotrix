@@ -2,12 +2,51 @@
   "name": "JOTRIX — Bulk Website GDPR, Pre-Consent Pixel & Security Lead Auditor",
   "nodes": [
     {
+      "parameters": {
+        "content": "## JOTRIX — Website GDPR & Pre-Consent Pixel Lead Auditor\n\n### What this workflow does\nAudits a list of websites for GDPR cookie consent banners (22+ CMPs), pre-consent tracking pixels (Meta, GA4, TikTok, LinkedIn, Hotjar, Clarity), privacy/imprint legal pages, SSL certificates, and HTTP security headers, then filters **HIGH / CRITICAL** risk prospects with a ready-to-use `outreach_hook`.\n\n### Setup (2 minutes)\n1. Create a free Apify account and copy your API token from **Settings → Integrations**.\n2. Open the **JOTRIX Audit Prospect Websites** node and replace `YOUR_APIFY_API_TOKEN`.\n3. Replace the sample domains in `domainsText` with your own list (or connect Google Sheets / HubSpot / Clay).\n4. Click **Execute Workflow** — connect the `true` branch of the Filter node to Slack, Email, or your CRM.",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Setup & Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, -100]
+    },
+    {
+      "parameters": {
+        "content": "### Step 2: Run Compliance Audit\nCalls the JOTRIX Apify Actor (`jotrix/website-compliance-auditor`) in fast HTTP-first mode (~400ms/domain). Returns `compliance_score` (0-100), `risk_level`, `pre_consent_trackers`, `cmp_detected`, `security_grade`, and `outreach_hook`.",
+        "height": 170,
+        "width": 280,
+        "color": 5
+      },
+      "id": "sticky-step2",
+      "name": "Sticky Note — Step 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [440, 440]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Route High-Risk Leads\nOnly websites rated **HIGH** or **CRITICAL** pass through the `true` output. Attach a Google Sheets, HubSpot, Slack, or Gmail node here.",
+        "height": 150,
+        "width": 260,
+        "color": 3
+      },
+      "id": "sticky-step3",
+      "name": "Sticky Note — Step 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 440]
+    },
+    {
       "parameters": {},
       "id": "trigger-manual",
-      "name": "Manual Trigger (Or Google Sheets / HubSpot)",
+      "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [220, 300]
+      "position": [220, 280]
     },
     {
       "parameters": {
@@ -31,7 +70,7 @@
       "name": "JOTRIX Audit Prospect Websites",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 300]
+      "position": [480, 280]
     },
     {
       "parameters": {
@@ -49,11 +88,11 @@
       "name": "Keep HIGH / CRITICAL Risk Prospects",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [760, 300]
+      "position": [760, 280]
     }
   ],
   "connections": {
-    "Manual Trigger (Or Google Sheets / HubSpot)": {
+    "Manual Trigger": {
       "main": [[{ "node": "JOTRIX Audit Prospect Websites", "type": "main", "index": 0 }]]
     },
     "JOTRIX Audit Prospect Websites": {

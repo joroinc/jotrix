@@ -2,12 +2,51 @@
   "name": "JOTRIX — Automated EU Company KYB, VIES VAT & Sanctions Check",
   "nodes": [
     {
+      "parameters": {
+        "content": "## JOTRIX — Automated EU Company KYB, VIES VAT & Sanctions Check\n\n### What this workflow does\nVerifies European B2B customers, suppliers, or leads in real time across official government open-data registries (**EU-27 VIES VAT**, **France INPI/SIRENE**, **Norway Brreg**, **Finland PRH**, **UK Companies House**, **GLEIF LEI**) plus **US OFAC SDN & Consolidated sanctions** screening, outputting a 0–100 KYB Trust Score.\n\n### Setup (2 minutes)\n1. Copy your Apify API token from **Apify Console → Settings → Integrations**.\n2. Open **JOTRIX EU Company KYB & Sanctions Check** and replace `YOUR_APIFY_API_TOKEN`.\n3. Replace the sample companies in **New EU B2B Companies** with a Webhook, HubSpot, Pipedrive, or Google Sheets trigger.\n4. Connect the **true** output of **Flag Sanctions Hit or High Risk** to Slack/Email for manual compliance review, and the **false** output to auto-approve clean customers.",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Setup & Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, -100]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1 & 2: Input Companies\nPass any combination of company name, registration ID (SIREN, OrgNr, LEI), EU VAT number, and optional 2-letter ISO `country_code` (FR, NO, FI, DE, NL, GB, ES, IT, BG, etc.).",
+        "height": 160,
+        "width": 270,
+        "color": 5
+      },
+      "id": "sticky-step1",
+      "name": "Sticky Note — Input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [420, 440]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3 & 4: Official KYB Check & Risk Routing\nCalls `jotrix/eu-company-kyb-enricher` and routes any `sanctions_hit == true` or `CRITICAL` risk entity to your compliance alert channel.",
+        "height": 160,
+        "width": 290,
+        "color": 3
+      },
+      "id": "sticky-step3",
+      "name": "Sticky Note — Verification & Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [740, 440]
+    },
+    {
       "parameters": {},
       "id": "trigger-manual",
-      "name": "Manual Trigger (Or Webhook / HubSpot New Company)",
+      "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [220, 300]
+      "position": [220, 280]
     },
     {
       "parameters": {
@@ -17,7 +56,7 @@
       "name": "New EU B2B Companies",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 300]
+      "position": [460, 280]
     },
     {
       "parameters": {
@@ -41,7 +80,7 @@
       "name": "JOTRIX EU Company KYB & Sanctions Check",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [720, 300]
+      "position": [720, 280]
     },
     {
       "parameters": {
@@ -58,11 +97,11 @@
       "name": "Flag Sanctions Hit or High Risk",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [980, 300]
+      "position": [980, 280]
     }
   ],
   "connections": {
-    "Manual Trigger (Or Webhook / HubSpot New Company)": {
+    "Manual Trigger": {
       "main": [[{ "node": "New EU B2B Companies", "type": "main", "index": 0 }]]
     },
     "New EU B2B Companies": {
