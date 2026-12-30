@@ -62,8 +62,18 @@ async def index() -> HTMLResponse:
 
 
 @app.get("/logo.jpg")
-@app.get("/favicon.ico")
 async def logo() -> FileResponse:
+    logo_path = REPO_ROOT / "jotrix.jpg"
+    if not logo_path.exists():
+        raise HTTPException(status_code=404, detail="Logo not found")
+    return FileResponse(logo_path, media_type="image/jpeg")
+
+
+@app.get("/favicon.ico")
+async def favicon() -> FileResponse:
+    fav_path = DASHBOARD_DIR / "static" / "favicon.png"
+    if fav_path.exists():
+        return FileResponse(fav_path, media_type="image/png")
     logo_path = REPO_ROOT / "jotrix.jpg"
     if not logo_path.exists():
         raise HTTPException(status_code=404, detail="Logo not found")
