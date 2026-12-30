@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import signal
 import threading
@@ -50,9 +51,47 @@ class RevenuePayload(BaseModel):
     note: str = ""
 
 
+AUTO_REFRESH_SECONDS = 180
+_sync_lock: asyncio.Lock | None = None
+_bg_task: asyncio.Task[Any] | None = None
+
+
+async def _sync_metrics(force_insert: bool = False) -> dict[str, Any]:
+    global _sync_lock
+    if _sync_lock is None:
+        _sync_lock = asyncio.Lock()
+    async with _sync_lock:
+        settings = get_settings()
+        data = await collect_all_metrics(settings)
+        save_snapshot(data, force_insert=force_insert)
+        return {
+            "settings": _mask_settings(settings),
+            "latest": get_latest_snapshot(),
+            "history": get_history(limit=60),
+            "revenue": get_revenue_summary(),
+        }
+
+
+async def _auto_poll_loop() -> None:
+    while True:
+        try:
+            await _sync_metrics(force_insert=False)
+        except Exception:
+            pass
+        await asyncio.sleep(AUTO_REFRESH_SECONDS)
+
+
 @app.on_event("startup")
-def _startup() -> None:
+async def _startup() -> None:
+    global _bg_task
     init_db()
+    _bg_task = asyncio.create_task(_auto_poll_loop())
+
+
+@app.on_event("shutdown")
+async def _shutdown() -> None:
+    if _bg_task is not None:
+        _bg_task.cancel()
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -130,16 +169,8 @@ async def api_state() -> dict[str, Any]:
 
 
 @app.post("/api/refresh")
-async def api_refresh() -> dict[str, Any]:
-    settings = get_settings()
-    data = await collect_all_metrics(settings)
-    save_snapshot(data)
-    return {
-        "settings": _mask_settings(settings),
-        "latest": get_latest_snapshot(),
-        "history": get_history(limit=60),
-        "revenue": get_revenue_summary(),
-    }
+async def api_refresh(auto: bool = False) -> dict[str, Any]:
+    return await _sync_metrics(force_insert=not auto)
 
 
 @app.post("/api/settings")

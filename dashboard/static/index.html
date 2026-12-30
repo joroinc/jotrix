@@ -527,22 +527,40 @@ function renderState(state) {
   $("mcpChips").innerHTML = (gw.mcp_tools || []).map(t => `<span class="chip">${t}</span>`).join("");
 }
 
+let _syncInFlight = false;
+let _lastAutoSyncAt = 0;
+
 async function loadState() {
-  const res = await fetch("/api/state");
-  renderState(await res.json());
+  try {
+    const res = await fetch("/api/state");
+    if (res.ok) renderState(await res.json());
+  } catch (_) {}
 }
 
-$("refreshBtn").onclick = async () => {
+async function runLiveRefresh(isManual = false) {
+  if (_syncInFlight) return;
+  _syncInFlight = true;
   const btn = $("refreshBtn");
-  btn.disabled = true; btn.textContent = "Syncing…";
+  btn.disabled = true;
+  btn.textContent = "Syncing…";
   try {
-    const res = await fetch("/api/refresh", { method: "POST" });
-    renderState(await res.json());
-    toast("Live Apify & Render telemetry synced!");
+    const url = isManual ? "/api/refresh" : "/api/refresh?auto=1";
+    const res = await fetch(url, { method: "POST" });
+    if (res.ok) {
+      renderState(await res.json());
+      _lastAutoSyncAt = Date.now();
+      if (isManual) toast("Live Apify & Render telemetry synced!");
+    }
+  } catch (_) {
+    if (isManual) toast("Sync failed — check local server");
   } finally {
-    btn.disabled = false; btn.textContent = "↻ Refresh Live";
+    _syncInFlight = false;
+    btn.disabled = false;
+    btn.textContent = "↻ Refresh Live";
   }
-};
+}
+
+$("refreshBtn").onclick = () => runLiveRefresh(true);
 
 $("saveSettingsBtn").onclick = async () => {
   const payload = { apify_username: $("setUsername").value.trim() };
@@ -556,7 +574,7 @@ $("saveSettingsBtn").onclick = async () => {
   $("setToken").value = "";
   closeSettings();
   toast("Settings saved locally!");
-  $("refreshBtn").click();
+  runLiveRefresh(true);
 };
 
 $("quitBtn").onclick = async () => {
@@ -565,7 +583,26 @@ $("quitBtn").onclick = async () => {
   document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;color:#91a5b8;font:16px Segoe UI,sans-serif">JOTRIX Command Cockpit stopped cleanly. You can close this tab.</div>';
 };
 
-loadState();
+// Instant cached render, then automatic live sync on load
+loadState().then(() => runLiveRefresh(false));
+
+// Poll SQLite every 60s (picks up server background syncs) + live refresh every 3 min
+setInterval(() => {
+  if (document.visibilityState === "visible") loadState();
+}, 60_000);
+
+setInterval(() => {
+  if (document.visibilityState === "visible" && Date.now() - _lastAutoSyncAt >= 170_000) {
+    runLiveRefresh(false);
+  }
+}, 180_000);
+
+// Auto-refresh whenever returning to the tab after >60s away
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && Date.now() - _lastAutoSyncAt >= 60_000) {
+    runLiveRefresh(false);
+  }
+});
 </script>
 </body>
 </html>

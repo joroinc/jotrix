@@ -86,13 +86,58 @@ def update_settings(updates: dict[str, str]) -> dict[str, str]:
     return get_settings()
 
 
-def save_snapshot(data: dict[str, Any]) -> int:
+def save_snapshot(data: dict[str, Any], force_insert: bool = True) -> int:
     init_db()
-    now = datetime.now(timezone.utc).isoformat()
+    now_dt = datetime.now(timezone.utc)
+    now = now_dt.isoformat()
     totals = data.get("totals") or {}
     gateway = data.get("gateway") or {}
 
+    render_ok = 1 if gateway.get("ok") else 0
+    render_latency_ms = int(gateway.get("latency_ms") or 0)
+    mcp_tools_count = int(gateway.get("mcp_tools_count") or 0)
+    total_users = int(totals.get("total_users") or 0)
+    total_mau = int(totals.get("monthly_active_users") or 0)
+    total_bookmarks = int(totals.get("bookmarks") or 0)
+    total_runs = int(totals.get("total_runs") or 0)
+    apify_revenue_usd = float(totals.get("apify_revenue_usd") or 0.0)
+    payload_str = json.dumps(data, ensure_ascii=False)
+
     with _connect() as conn:
+        if not force_insert:
+            prev = conn.execute(
+                """
+                SELECT id, captured_at, render_ok, total_users, total_mau,
+                       total_bookmarks, total_runs
+                FROM snapshots
+                ORDER BY id DESC
+                LIMIT 1
+                """
+            ).fetchone()
+            if prev is not None:
+                same_metrics = (
+                    prev["render_ok"] == render_ok
+                    and prev["total_users"] == total_users
+                    and prev["total_mau"] == total_mau
+                    and prev["total_bookmarks"] == total_bookmarks
+                    and prev["total_runs"] == total_runs
+                )
+                try:
+                    prev_dt = datetime.fromisoformat(prev["captured_at"])
+                    age_sec = (now_dt - prev_dt).total_seconds()
+                except ValueError:
+                    age_sec = 999999
+                if same_metrics and age_sec < 1800:
+                    conn.execute(
+                        """
+                        UPDATE snapshots
+                        SET captured_at = ?, render_latency_ms = ?, mcp_tools_count = ?, payload_json = ?
+                        WHERE id = ?
+                        """,
+                        (now, render_latency_ms, mcp_tools_count, payload_str, prev["id"]),
+                    )
+                    return int(prev["id"])
+
         cur = conn.execute(
             """
             INSERT INTO snapshots (
@@ -103,15 +148,15 @@ def save_snapshot(data: dict[str, Any]) -> int:
             """,
             (
                 now,
-                1 if gateway.get("ok") else 0,
-                int(gateway.get("latency_ms") or 0),
-                int(gateway.get("mcp_tools_count") or 0),
-                int(totals.get("total_users") or 0),
-                int(totals.get("monthly_active_users") or 0),
-                int(totals.get("bookmarks") or 0),
-                int(totals.get("total_runs") or 0),
-                float(totals.get("apify_revenue_usd") or 0.0),
-                json.dumps(data, ensure_ascii=False),
+                render_ok,
+                render_latency_ms,
+                mcp_tools_count,
+                total_users,
+                total_mau,
+                total_bookmarks,
+                total_runs,
+                apify_revenue_usd,
+                payload_str,
             ),
         )
         return int(cur.lastrowid or 0)
