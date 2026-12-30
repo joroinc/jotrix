@@ -1,0 +1,592 @@
+{
+  "name": "EU Government Contract Winner Radar with Automated KYB & OFAC Sanctions Enrichment",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## EU Contract Winner Radar + Automated KYB & OFAC Sanctions Check\n\n### Who this workflow is for\nB2B sales, compliance, and RevOps teams targeting European companies that **just won government contracts** (a high-intent buying signal for subcontractors, SaaS vendors, agencies, and financial services).\n\n### What it does automatically every morning\n1. **Discovers fresh public contract winners** across 4 official European open-data APIs: **EU TED v3 (27 EU states)**, **UK Find a Tender (OCDS)**, **France BOAMP**, and **Switzerland Simap.ch**.\n2. **Deduplicates across runs** so your team never gets notified twice for the same contract notice.\n3. **Enriches every winning company** with official EU registry data (EU-27 VIES VAT, France SIRENE, Norway Brreg, Finland PRH, GLEIF LEI) + **US OFAC SDN sanctions screening**.\n4. **Scores & routes each lead** into **Google Sheets CRM**, sends instant **Slack** alerts (`#compliance-alerts` for sanctions hits, `#sales-signals` for verified high-value wins), and emails a **Gmail daily digest** of remaining leads.\n\n### Setup (3 minutes)\n1. Create a **Header Auth** credential in n8n named `Apify Bearer Token` with Header Name `Authorization` and Value `Bearer YOUR_APIFY_API_TOKEN` (from Apify Console → Settings → Integrations).\n2. Open **Workflow Configuration** and set your `keyword`, `minValueEur`, `sheetId`, and `salesEmail`.\n3. Connect your **Google Sheets**, **Slack**, and **Gmail** credentials.\n4. Activate the workflow — it runs daily at 08:00.",
+        "height": 470,
+        "width": 520,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-260, -180]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Daily Discovery & Deduplication\nQueries `jotrix/eu-public-tenders-awards-api` in `award_signals` mode across EU TED, UK FTS, FR BOAMP, and CH Simap (~1s total), filters confirmed winners, and skips notices already processed in earlier daily runs.",
+        "height": 300,
+        "width": 1160,
+        "color": 5
+      },
+      "id": "sticky-stage1",
+      "name": "Sticky Note — Stage 1 Discovery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [280, -140]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Automated EU KYB & OFAC Sanctions Enrichment\nExtracts each winning vendor and calls `jotrix/eu-company-kyb-enricher` to verify EU-27 VIES VAT, national registries (FR/NO/FI), GLEIF LEI, and OFAC sanctions before calculating a 0–100 trust tier.",
+        "height": 300,
+        "width": 740,
+        "color": 6
+      },
+      "id": "sticky-stage2",
+      "name": "Sticky Note — Stage 2 KYB Enrichment",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1480, -140]
+    },
+    {
+      "parameters": {
+        "content": "## 3. CRM Logging & Priority Routing\nLogs every enriched contract winner to **Google Sheets** in parallel, then routes:\n- **Sanctions Hit** → `#compliance-alerts` (Slack)\n- **Verified High-Value Win** → `#sales-signals` (Slack)\n- **Standard Verified Wins** → Daily **Gmail** Sales Digest",
+        "height": 580,
+        "width": 940,
+        "color": 3
+      },
+      "id": "sticky-stage3",
+      "name": "Sticky Note — Stage 3 CRM & Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [2260, -180]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "node-schedule",
+      "name": "Weekday Morning Trigger (08:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [320, 20]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-keyword",
+              "name": "keyword",
+              "value": "software",
+              "type": "string"
+            },
+            {
+              "id": "cfg-days",
+              "name": "daysBack",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "cfg-max",
+              "name": "maxResults",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "cfg-min-val",
+              "name": "minHotDealValue",
+              "value": 50000,
+              "type": "number"
+            },
+            {
+              "id": "cfg-sheet",
+              "name": "googleSheetId",
+              "value": "YOUR_GOOGLE_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "cfg-email",
+              "name": "salesDigestEmail",
+              "value": "sales@yourcompany.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-config",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [540, 20]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/jotrix~eu-public-tenders-awards-api/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": {{ JSON.stringify($json.keyword) }},\n  \"noticeMode\": \"award_signals\",\n  \"sources\": [\"EU_TED\", \"UK_FTS\", \"FR_BOAMP\", \"CH_SIMAP\"],\n  \"daysBack\": {{ $json.daysBack }},\n  \"maxResults\": {{ $json.maxResults }}\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "node-fetch-awards",
+      "name": "Fetch EU Contract Award Winners (JOTRIX)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [780, 20],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_HEADER_AUTH",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-award-flag",
+              "leftValue": "={{ $json.has_award_signal }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-has-winner",
+              "leftValue": "={{ ($json.winner_names || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-filter-winners",
+      "name": "Filter Confirmed Contract Winners",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1020, 20]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.notice_id || ($json.source + ':' + $json.title) }}"
+      },
+      "id": "node-dedupe",
+      "name": "Skip Previously Seen Notices",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [1260, 20]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize each tender notice and prepare a KYB lookup string ('Company | CC')\nconst items = $input.all();\nconst output = [];\n\nfor (const item of items) {\n  const d = item.json;\n  const winners = Array.isArray(d.winner_names) ? d.winner_names.filter(Boolean) : [];\n  if (!winners.length) continue;\n\n  const primaryWinner = String(winners[0]).trim();\n  const country = String(d.country_code || '').trim().toUpperCase();\n  const kybQuery = country ? `${primaryWinner} | ${country}` : primaryWinner;\n\n  output.push({\n    json: {\n      notice_id: d.notice_id || '',\n      portal: d.source || '',\n      country_code: country || 'EU',\n      title: d.title || 'Untitled Contract',\n      buyer_name: d.buyer_name || 'Unknown Public Buyer',\n      primary_winner: primaryWinner,\n      all_winners: winners.join('; '),\n      contract_value: Number(d.estimated_value || d.award_value || 0),\n      currency: d.currency || 'EUR',\n      published_at: d.published_at || '',\n      notice_url: d.notice_url || '',\n      kyb_query: kybQuery\n    }\n  });\n}\n\nreturn output;"
+      },
+      "id": "node-prep-kyb",
+      "name": "Prepare Winner KYB Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 20]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/jotrix~eu-company-kyb-enricher/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"companiesText\": {{ JSON.stringify($json.kyb_query) }},\n  \"checkViesVat\": true,\n  \"checkSanctions\": true,\n  \"concurrency\": 4,\n  \"maxCompanies\": 5\n}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "id": "node-enrich-kyb",
+      "name": "Enrich Winner via EU KYB & OFAC (JOTRIX)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1800, 20],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_HEADER_AUTH",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine the original tender signal with its official EU KYB + OFAC sanctions result\nconst cfg = $('Workflow Configuration').first().json;\nconst tenders = $('Prepare Winner KYB Query').all();\nconst kybResults = $input.all();\n\nconst minHotVal = Number(cfg.minHotDealValue || 50000);\nconst enriched = [];\n\nfor (let i = 0; i < tenders.length; i++) {\n  const t = tenders[i].json;\n  const k = (kybResults[i] && kybResults[i].json) ? kybResults[i].json : {};\n\n  const trustScore = Number(k.trust_score ?? 50);\n  const riskLevel = String(k.risk_level || 'UNKNOWN').toUpperCase();\n  const sanctionsHit = Boolean(k.sanctions_hit || riskLevel === 'CRITICAL');\n  const vatNumber = k.vat_number || 'N/A';\n  const vatValid = k.vies_valid === true ? 'VALID' : (k.vies_valid === false ? 'INVALID' : 'UNCHECKED');\n  const legalName = k.legal_name || t.primary_winner;\n  const leiCode = k.lei || '';\n\n  let priorityTier = 'STANDARD_LEAD';\n  if (sanctionsHit) {\n    priorityTier = 'COMPLIANCE_BLOCK';\n  } else if (trustScore >= 70 && (t.contract_value >= minHotVal || t.contract_value === 0)) {\n    priorityTier = 'HOT_LEAD';\n  }\n\n  const valueLabel = t.contract_value > 0\n    ? `${t.contract_value.toLocaleString('en-US')} ${t.currency}`\n    : 'Value Undisclosed';\n\n  const salesBrief = `🏆 *${legalName}* (${t.country_code}) won a public contract from *${t.buyer_name}* (${valueLabel}).\\n` +\n    `• Portal: ${t.portal} | KYB Trust: *${trustScore}/100* (${riskLevel}) | VAT: ${vatNumber} (${vatValid})` +\n    (leiCode ? ` | LEI: ${leiCode}` : '') +\n    `\\n• Notice: ${t.title}\\n• Link: ${t.notice_url}`;\n\n  enriched.push({\n    json: {\n      ...t,\n      legal_name: legalName,\n      kyb_trust_score: trustScore,\n      kyb_risk_level: riskLevel,\n      sanctions_hit: sanctionsHit,\n      vat_number: vatNumber,\n      vat_status: vatValid,\n      lei_code: leiCode,\n      value_label: valueLabel,\n      priority_tier: priorityTier,\n      sales_brief: salesBrief,\n      enriched_at: new Date().toISOString()\n    }\n  });\n}\n\nreturn enriched;"
+      },
+      "id": "node-merge-score",
+      "name": "Score Risk & Build Sales Intelligence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2040, 20]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Workflow Configuration').first().json.googleSheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Contract_Winners_CRM",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "enriched_at": "={{ $json.enriched_at }}",
+            "priority_tier": "={{ $json.priority_tier }}",
+            "portal": "={{ $json.portal }}",
+            "country_code": "={{ $json.country_code }}",
+            "legal_name": "={{ $json.legal_name }}",
+            "buyer_name": "={{ $json.buyer_name }}",
+            "value_label": "={{ $json.value_label }}",
+            "kyb_trust_score": "={{ $json.kyb_trust_score }}",
+            "vat_number": "={{ $json.vat_number }}",
+            "sanctions_hit": "={{ $json.sanctions_hit }}",
+            "notice_url": "={{ $json.notice_url }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "node-sheets-log",
+      "name": "Log Enriched Lead to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2340, 250],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CRED",
+          "name": "Google Sheets Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-sanctions",
+                    "leftValue": "={{ $json.priority_tier }}",
+                    "rightValue": "COMPLIANCE_BLOCK",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sanctions Alert"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-hot",
+                    "leftValue": "={{ $json.priority_tier }}",
+                    "rightValue": "HOT_LEAD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Hot Verified Lead"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-standard",
+                    "leftValue": "={{ $json.priority_tier }}",
+                    "rightValue": "STANDARD_LEAD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Standard Digest"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-switch-route",
+      "name": "Route by Compliance & Deal Priority",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [2340, 20]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#compliance-alerts",
+          "mode": "name"
+        },
+        "text": "=🚨 *OFAC / KYB Compliance Block Detected*\nCompany: *{{ $json.legal_name }}* ({{ $json.country_code }})\nContract: {{ $json.title }}\nKYB Trust Score: {{ $json.kyb_trust_score }}/100 ({{ $json.kyb_risk_level }})\nNotice: {{ $json.notice_url }}",
+        "otherOptions": {}
+      },
+      "id": "node-slack-compliance",
+      "name": "Slack — Compliance Sanctions Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2660, -80],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_SLACK_CRED",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#sales-signals",
+          "mode": "name"
+        },
+        "text": "={{ $json.sales_brief }}",
+        "otherOptions": {}
+      },
+      "id": "node-slack-sales",
+      "name": "Slack — Hot B2B Contract Signal",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2660, 60],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_WITH_SLACK_CRED",
+          "name": "Slack Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "sales_brief"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-aggregate-digest",
+      "name": "Aggregate Daily Standard Leads",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [2660, 210]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Workflow Configuration').first().json.salesDigestEmail }}",
+        "subject": "=EU Contract Award Winners Digest — {{ $now.format('yyyy-MM-dd') }} ({{ ($json.sales_brief || []).length }} leads)",
+        "emailType": "text",
+        "message": "=Daily verified European public contract award winners:\n\n{{ ($json.sales_brief || []).join('\\n\\n---\\n\\n') }}",
+        "options": {}
+      },
+      "id": "node-gmail-digest",
+      "name": "Send Daily Sales Digest (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2940, 210],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CRED",
+          "name": "Gmail Account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekday Morning Trigger (08:00)": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Fetch EU Contract Award Winners (JOTRIX)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch EU Contract Award Winners (JOTRIX)": {
+      "main": [
+        [
+          {
+            "node": "Filter Confirmed Contract Winners",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Confirmed Contract Winners": {
+      "main": [
+        [
+          {
+            "node": "Skip Previously Seen Notices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Previously Seen Notices": {
+      "main": [
+        [
+          {
+            "node": "Prepare Winner KYB Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Winner KYB Query": {
+      "main": [
+        [
+          {
+            "node": "Enrich Winner via EU KYB & OFAC (JOTRIX)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Winner via EU KYB & OFAC (JOTRIX)": {
+      "main": [
+        [
+          {
+            "node": "Score Risk & Build Sales Intelligence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Risk & Build Sales Intelligence": {
+      "main": [
+        [
+          {
+            "node": "Log Enriched Lead to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route by Compliance & Deal Priority",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Compliance & Deal Priority": {
+      "main": [
+        [
+          {
+            "node": "Slack — Compliance Sanctions Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack — Hot B2B Contract Signal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate Daily Standard Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Daily Standard Leads": {
+      "main": [
+        [
+          {
+            "node": "Send Daily Sales Digest (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
