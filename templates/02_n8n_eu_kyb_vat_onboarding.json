@@ -1,0 +1,76 @@
+{
+  "name": "JOTRIX — Automated EU Company KYB, VIES VAT & Sanctions Check",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger (Or Webhook / HubSpot New Company)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { query: 'Equinor', country_code: 'NO' } },\n  { json: { query: 'Nokia Oyj', country_code: 'FI' } },\n  { json: { query: 'Siemens AG', country_code: 'DE' } }\n];"
+      },
+      "id": "sample-companies",
+      "name": "New EU B2B Companies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/jotrix~eu-company-kyb-enricher/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "YOUR_APIFY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"companies\": [\n    {\n      \"query\": \"{{ $json.query }}\",\n      \"country_code\": \"{{ $json.country_code }}\"\n    }\n  ],\n  \"checkVies\": true,\n  \"checkSanctions\": true\n}",
+        "options": {}
+      },
+      "id": "jotrix-kyb",
+      "name": "JOTRIX EU Company KYB & Sanctions Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.sanctions_hit }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "flag-risk",
+      "name": "Flag Sanctions Hit or High Risk",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger (Or Webhook / HubSpot New Company)": {
+      "main": [[{ "node": "New EU B2B Companies", "type": "main", "index": 0 }]]
+    },
+    "New EU B2B Companies": {
+      "main": [[{ "node": "JOTRIX EU Company KYB & Sanctions Check", "type": "main", "index": 0 }]]
+    },
+    "JOTRIX EU Company KYB & Sanctions Check": {
+      "main": [[{ "node": "Flag Sanctions Hit or High Risk", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

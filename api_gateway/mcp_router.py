@@ -291,7 +291,7 @@ def _jsonrpc_error(req_id: Any, code: int, message: str, status_code: int = 200)
     )
 
 
-@router.get("/mcp/.well-known/glama.json")
+@router.get("/mcp/.well-known/glama.json", include_in_schema=False)
 async def glama_connector_claim() -> JSONResponse:
     """Glama connector ownership verification endpoint."""
     return JSONResponse(
@@ -303,7 +303,7 @@ async def glama_connector_claim() -> JSONResponse:
     )
 
 
-@router.get("/mcp")
+@router.get("/mcp", include_in_schema=False)
 async def mcp_get(request: Request) -> Response:
     accept = (request.headers.get("accept") or "").lower()
     if "text/event-stream" in accept:
@@ -320,7 +320,7 @@ async def mcp_get(request: Request) -> Response:
     )
 
 
-@router.post("/mcp")
+@router.post("/mcp", include_in_schema=False)
 async def mcp_post(request: Request) -> Response:
     try:
         body = await request.json()

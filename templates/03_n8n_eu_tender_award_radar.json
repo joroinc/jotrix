@@ -1,0 +1,67 @@
+{
+  "name": "JOTRIX — Daily EU Government Contract Award Winner Radar (TED, UK, FR, CH)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "daysInterval": 1 }]
+        }
+      },
+      "id": "daily-trigger",
+      "name": "Daily Schedule (08:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/jotrix~eu-public-tenders-awards-api/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "YOUR_APIFY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"query\": \"software\",\n  \"noticeMode\": \"award_signals\",\n  \"sources\": [\"EU_TED\", \"UK_FTS\", \"FR_BOAMP\", \"CH_SIMAP\"],\n  \"daysBack\": 7,\n  \"maxResults\": 25\n}",
+        "options": {}
+      },
+      "id": "jotrix-tenders",
+      "name": "JOTRIX Fetch Fresh EU Contract Award Winners",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.has_award_signal }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "filter-winners",
+      "name": "Keep Confirmed Contract Winners",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule (08:00)": {
+      "main": [[{ "node": "JOTRIX Fetch Fresh EU Contract Award Winners", "type": "main", "index": 0 }]]
+    },
+    "JOTRIX Fetch Fresh EU Contract Award Winners": {
+      "main": [[{ "node": "Keep Confirmed Contract Winners", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

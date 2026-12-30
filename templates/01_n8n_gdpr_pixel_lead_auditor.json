@@ -1,0 +1,64 @@
+{
+  "name": "JOTRIX — Bulk Website GDPR, Pre-Consent Pixel & Security Lead Auditor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger (Or Google Sheets / HubSpot)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/jotrix~website-compliance-auditor/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "YOUR_APIFY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domainsText\": \"stripe.com\\napify.com\\nspiegel.de\\nwordpress.org\",\n  \"mode\": \"fast\",\n  \"verifyLegalLinks\": true\n}",
+        "options": {}
+      },
+      "id": "jotrix-audit",
+      "name": "JOTRIX Audit Prospect Websites",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.risk_level }}",
+              "operation": "regex",
+              "value2": "^(HIGH|CRITICAL)$"
+            }
+          ]
+        }
+      },
+      "id": "filter-high-risk",
+      "name": "Keep HIGH / CRITICAL Risk Prospects",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger (Or Google Sheets / HubSpot)": {
+      "main": [[{ "node": "JOTRIX Audit Prospect Websites", "type": "main", "index": 0 }]]
+    },
+    "JOTRIX Audit Prospect Websites": {
+      "main": [[{ "node": "Keep HIGH / CRITICAL Risk Prospects", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

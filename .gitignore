@@ -20,6 +20,9 @@ apify_storage/
 .env.local
 *.key
 *.pem
+dashboard/metrics.db
+dashboard/*.db
+dashboard/.env
 
 # OS / Editor
 .DS_Store

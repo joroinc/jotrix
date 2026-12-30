@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JOTRIX — Command Cockpit</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --blue: #3b82f6;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .container { max-width: 1320px; margin: 0 auto; padding: 24px 24px 64px; }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand img {
+      width: 44px; height: 44px; border-radius: 10px;
+      border: 1px solid var(--border-strong); object-fit: cover;
+    }
+    .brand h1 { font-size: 20px; letter-spacing: 0.12em; font-weight: 800; }
+    .brand .sub { font-size: 12px; color: var(--muted); letter-spacing: 0.03em; }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.warn { background: var(--amber); }
+    .dot.err { background: var(--red); }
+
+    button, .btn {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover, .btn:hover { background: #232329; border-color: #52525b; }
+    button.primary { background: #fafafa; color: #09090b; border-color: #fafafa; }
+    button.primary:hover { background: #e4e4e7; }
+    button:disabled { opacity: 0.55; cursor: wait; }
+
+    /* Banner */
+    .notice-banner {
+      background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a; padding: 11px 16px; border-radius: 10px; font-size: 13px;
+      margin-bottom: 20px; display: none; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .notice-banner.show { display: flex; }
+
+    /* Grid layouts */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+      margin-bottom: 24px;
+    }
+    .products-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+      margin-bottom: 24px;
+    }
+    .bottom-grid {
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px;
+    }
+    @media (max-width: 1050px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .products-grid { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 20px;
+    }
+    .card-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); font-weight: 600; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .kpi-value { font-size: 30px; font-weight: 800; font-family: var(--mono); letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    /* Progress bars */
+    .progress-wrap { margin-top: 12px; }
+    .progress-track {
+      height: 7px; border-radius: 99px; background: #27272a; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #10b981, #34d399);
+      width: 0%; transition: width 0.4s ease;
+    }
+    .progress-meta {
+      display: flex; justify-content: space-between; font-size: 11px;
+      color: var(--dim); margin-top: 5px; font-family: var(--mono);
+    }
+
+    /* Product cards */
+    .prod-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+    .prod-code {
+      font-family: var(--mono); font-size: 11px; color: var(--dim);
+      padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border);
+    }
+    .prod-title { font-size: 15px; font-weight: 700; margin-top: 6px; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      letter-spacing: 0.04em; white-space: nowrap;
+    }
+    .badge.live { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+    .badge.off { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+
+    .metrics-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; margin-bottom: 12px;
+    }
+    .metric-cell .m-val { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .metric-cell .m-lbl { font-size: 11px; color: var(--muted); }
+
+    .pricing-strip {
+      display: flex; justify-content: space-between; font-size: 12px;
+      color: var(--muted); padding: 8px 0; border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .pricing-strip strong { color: var(--text); font-family: var(--mono); font-weight: 600; }
+    .prod-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .prod-links a { font-size: 12px; padding: 5px 10px; }
+
+    /* Chart & tables */
+    .section-title { font-size: 14px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    svg.chart { width: 100%; height: 190px; display: block; }
+
+    form.rev-form {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;
+    }
+    form.rev-form input, form.rev-form select {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 13px; width: 100%;
+    }
+    form.rev-form .full { grid-column: 1 / -1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; color: var(--muted); font-weight: 600; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+    td { padding: 8px 6px; border-bottom: 1px solid #1e1e24; }
+    td.mono { font-family: var(--mono); }
+    .del-btn { background: transparent; border: none; color: var(--dim); padding: 2px 6px; font-size: 12px; }
+    .del-btn:hover { color: var(--red); background: transparent; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 16px; padding: 24px; width: 100%; max-width: 480px;
+    }
+    .modal h2 { font-size: 17px; margin-bottom: 6px; }
+    .modal p { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 11px; font-size: 13px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .mcp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+      background: var(--surface-2); border: 1px solid var(--border); color: #d4d4d8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <img src="/logo.jpg" alt="JOTRIX" onerror="this.style.display='none'" />
+        <div>
+          <h1>JOTRIX COCKPIT</h1>
+          <div class="sub">Local Command Center &middot; 127.0.0.1 &middot; SQLite History</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="pill" id="gatewayPill"><span class="dot" id="gatewayDot"></span><span id="gatewayStatus">Checking Render...</span></div>
+        <div class="pill" id="countdownPill">Target 27.05.2027: <strong id="daysLeft" style="font-family:var(--mono);margin-left:4px;">--d</strong></div>
+        <button id="settingsBtn">Settings / Apify Token</button>
+        <button class="primary" id="refreshBtn">Refresh Live Data</button>
+      </div>
+    </header>
+
+    <div class="notice-banner" id="tokenBanner">
+      <span><strong>Tip:</strong> Add your personal <code>APIFY_TOKEN</code> in Settings (stored 100% locally in SQLite) to pull live Apify user counts, 30-day runs &amp; success rates automatically.</span>
+      <button onclick="openSettings()">Add Token</button>
+    </div>
+
+    <!-- KPI ROW -->
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="card-label"><span>This Month Revenue</span><span id="monthLabel">--</span></div>
+        <div class="kpi-value" id="kpiRevenue">$0.00</div>
+        <div class="kpi-sub" id="kpiRevenueSub">All-time JOREX Fund: $0.00</div>
+        <div class="progress-wrap">
+          <div class="progress-track"><div class="progress-fill" id="goalBar"></div></div>
+          <div class="progress-meta"><span id="goalPct">0% of $3,000</span><span id="m1Pct">Phase 1: $300</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span>Apify Total Users</span><span id="liveActorsCount">0/3 Live</span></div>
+        <div class="kpi-value" id="kpiUsers">0</div>
+        <div class="kpi-sub" id="kpiMau">30d Active: 0 &middot; Bookmarks: 0</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span>Total Actor Runs</span><span>30d Window</span></div>
+        <div class="kpi-value" id="kpiRuns">0</div>
+        <div class="kpi-sub" id="kpiRunsSub">Last 30 days: 0 &middot; RapidAPI Subs: 0</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span>Render Gateway &amp; MCP</span><span id="gwVersion">v--</span></div>
+        <div class="kpi-value" id="kpiLatency">-- ms</div>
+        <div class="kpi-sub" id="kpiMcpSub">MCP Tools: 0 live</div>
+        <div class="mcp-chips" id="mcpChips"></div>
+      </div>
+    </section>
+
+    <!-- 3 PRODUCT CARDS -->
+    <section class="products-grid" id="productsGrid"></section>
+
+    <!-- BOTTOM: HISTORY CHART + REVENUE LOGGER -->
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="section-title">
+          <span>Growth &amp; Telemetry History (SQLite Snapshots)</span>
+          <span style="font-size:11px;color:var(--muted);font-family:var(--mono);" id="lastCaptured">--</span>
+        </div>
+        <svg class="chart" id="historyChart" viewBox="0 0 640 190"></svg>
+        <div style="margin-top:16px;">
+          <div class="section-title" style="font-size:13px;margin-bottom:8px;"><span>Recent Monthly Revenue Log</span></div>
+          <table>
+            <thead>
+              <tr><th>Month</th><th>Channel</th><th>Product</th><th>Subs</th><th>Amount</th><th></th></tr>
+            </thead>
+            <tbody id="revTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>Log Revenue / RapidAPI &amp; Apify Payout</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">
+          Record monthly RapidAPI subscriptions, Apify payouts, or direct Stripe MRR into your local SQLite ledger to track total capital toward <strong>27.05.2027</strong>.
+        </p>
+        <form class="rev-form" id="revForm">
+          <div>
+            <input type="month" id="revMonth" required />
+          </div>
+          <div>
+            <select id="revChannel">
+              <option value="Apify Store">Apify Store</option>
+              <option value="RapidAPI">RapidAPI Hub</option>
+              <option value="Direct Stripe">Direct Stripe</option>
+            </select>
+          </div>
+          <div class="full">
+            <select id="revProduct">
+              <option value="01 Website Auditor">01 · Website Compliance &amp; Pixel Auditor</option>
+              <option value="02 EU Company KYB">02 · EU Company Registry &amp; KYB Enricher</option>
+              <option value="03 EU Public Tenders">03 · EU Public Tenders &amp; Award Signals</option>
+              <option value="All Products">All JOTRIX Products (Combined)</option>
+            </select>
+          </div>
+          <div>
+            <input type="number" id="revAmount" step="0.01" min="0" placeholder="Amount (USD)" required />
+          </div>
+          <div>
+            <input type="number" id="revSubs" min="0" value="0" placeholder="Active Subs" />
+          </div>
+          <div class="full">
+            <input type="text" id="revNote" placeholder="Optional note (e.g. 2 Pro RapidAPI subs)" />
+          </div>
+          <div class="full">
+            <button type="submit" class="primary" style="width:100%;justify-content:center;">Save Revenue Entry</button>
+          </div>
+        </form>
+
+        <div style="border-top:1px solid var(--border);padding-top:14px;">
+          <div class="card-label"><span>Quick Links</span></div>
+          <div class="prod-links">
+            <a class="btn" href="https://apify.com/jotrix" target="_blank">Apify Profile</a>
+            <a class="btn" href="https://console.apify.com" target="_blank">Apify Console</a>
+            <a class="btn" href="https://rapidapi.com/studio" target="_blank">RapidAPI Studio</a>
+            <a class="btn" href="https://dashboard.render.com" target="_blank">Render</a>
+            <a class="btn" href="https://glama.ai/mcp/servers" target="_blank">Glama MCP</a>
+            <a class="btn" href="https://github.com/joroinc/jotrix" target="_blank">GitHub</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2>Cockpit Local Settings</h2>
+      <p>Stored strictly in <code>D:\Projects\Jotrix\dashboard\metrics.db</code> (gitignored, never leaves your PC).</p>
+      <div class="field">
+        <label>Apify Username</label>
+        <input id="setUsername" type="text" value="jotrix" />
+      </div>
+      <div class="field">
+        <label>Apify Personal API Token <span id="tokenMaskHint" style="color:var(--green);font-family:var(--mono);"></span></label>
+        <input id="setToken" type="password" placeholder="Paste apify_api_... (leave blank to keep existing)" />
+      </div>
+      <div class="field">
+        <label>Monthly Revenue Goal (USD)</label>
+        <input id="setGoal" type="number" value="3000" />
+      </div>
+      <div class="field">
+        <label>JOREX Capital Target Date</label>
+        <input id="setDate" type="date" value="2027-05-27" />
+      </div>
+      <div class="modal-actions">
+        <button onclick="closeSettings()">Cancel</button>
+        <button class="primary" id="saveSettingsBtn">Save &amp; Refresh</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function fmtUsd(v) {
+      return "$" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function openSettings() { $("settingsModal").classList.add("open"); }
+    function closeSettings() { $("settingsModal").classList.remove("open"); }
+    $("settingsBtn").onclick = openSettings;
+
+    function renderChart(history) {
+      const svg = $("historyChart");
+      if (!history || history.length < 1) {
+        svg.innerHTML = '<text x="320" y="95" text-anchor="middle" fill="#71717a" font-size="13">Click "Refresh Live Data" to capture snapshots</text>';
+        return;
+      }
+      const W = 640, H = 190, padL = 42, padR = 16, padT = 18, padB = 28;
+      const runs = history.map(h => h.total_runs || 0);
+      const users = history.map(h => h.total_users || 0);
+      const maxVal = Math.max(5, ...runs, ...users);
+
+      const xAt = (i) => history.length === 1 ? padL + (W - padL - padR) / 2 : padL + (i / (history.length - 1)) * (W - padL - padR);
+      const yAt = (v) => padT + (1 - v / maxVal) * (H - padT - padB);
+
+      let grid = "";
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (g / 4) * (H - padT - padB);
+        const val = Math.round(maxVal * (1 - g / 4));
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#27272a" stroke-dasharray="3,3"/>`;
+        grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#71717a" font-size="10" font-family="monospace">${val}</text>`;
+      }
+
+      const runsPts = runs.map((v, i) => `${xAt(i)},${yAt(v)}`).join(" ");
+      const usersPts = users.map((v, i) => `${xAt(i)},${yAt(v)}`).join(" ");
+      const dotsRuns = runs.map((v, i) => `<circle cx="${xAt(i)}" cy="${yAt(v)}" r="3.5" fill="#10b981"/>`).join("");
+      const dotsUsers = users.map((v, i) => `<circle cx="${xAt(i)}" cy="${yAt(v)}" r="3.5" fill="#3b82f6"/>`).join("");
+
+      const firstLbl = (history[0].captured_at || "").slice(5, 16).replace("T", " ");
+      const lastLbl = (history[history.length - 1].captured_at || "").slice(5, 16).replace("T", " ");
+
+      svg.innerHTML = `
+        ${grid}
+        <polyline fill="none" stroke="#10b981" stroke-width="2.2" points="${runsPts}" />
+        <polyline fill="none" stroke="#3b82f6" stroke-width="2.2" points="${usersPts}" />
+        ${dotsRuns}${dotsUsers}
+        <text x="${padL}" y="${H - 6}" fill="#71717a" font-size="10" font-family="monospace">${firstLbl}</text>
+        <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="#71717a" font-size="10" font-family="monospace">${lastLbl}</text>
+        <circle cx="${W - 150}" cy="11" r="4" fill="#10b981"/><text x="${W - 142}" y="14" fill="#a1a1aa" font-size="10">Runs</text>
+        <circle cx="${W - 95}" cy="11" r="4" fill="#3b82f6"/><text x="${W - 87}" y="14" fill="#a1a1aa" font-size="10">Users</text>
+      `;
+    }
+
+    function renderState(state) {
+      const s = state.settings || {};
+      const latest = state.latest || {};
+      const gw = latest.gateway || {};
+      const totals = latest.totals || {};
+      const rev = state.revenue || {};
+
+      // Settings modal prefill
+      $("setUsername").value = s.apify_username || "jotrix";
+      $("setGoal").value = s.monthly_goal_usd || 3000;
+      $("setDate").value = s.target_date || "2027-05-27";
+      $("tokenMaskHint").textContent = s.has_apify_token ? `(Saved: ${s.apify_token_masked})` : "(Not set)";
+      $("tokenBanner").classList.toggle("show", !s.has_apify_token);
+
+      // Header pills
+      $("daysLeft").textContent = `${s.days_to_target ?? "--"} days`;
+      $("gatewayDot").className = "dot " + (gw.ok ? "ok" : "err");
+      $("gatewayStatus").textContent = gw.ok ? `Render LIVE · ${gw.latency_ms}ms` : "Render Offline/Waking";
+
+      // KPIs
+      const monthRev = (rev.this_month_manual_usd || 0) + (totals.apify_revenue_usd || 0);
+      const goal = s.monthly_goal_usd || 3000;
+      const pct = Math.min(100, (monthRev / goal) * 100);
+      $("monthLabel").textContent = rev.current_month || "";
+      $("kpiRevenue").textContent = fmtUsd(monthRev);
+      $("kpiRevenueSub").textContent = `All-time JOREX Fund: ${fmtUsd(rev.all_time_manual_usd || 0)}`;
+      $("goalBar").style.width = `${pct.toFixed(1)}%`;
+      $("goalPct").textContent = `${pct.toFixed(1)}% of ${fmtUsd(goal)}`;
+
+      $("liveActorsCount").textContent = `${totals.live_actors || 0}/3 Live`;
+      $("kpiUsers").textContent = (totals.total_users || 0).toLocaleString();
+      $("kpiMau").textContent = `30d Active: ${totals.monthly_active_users || 0} · Bookmarks: ${totals.bookmarks || 0}`;
+
+      $("kpiRuns").textContent = (totals.total_runs || 0).toLocaleString();
+      $("kpiRunsSub").textContent = `Last 30d: ${totals.runs_last_30d || 0} · Logged Subs: ${rev.current_month_subscribers || 0}`;
+
+      $("gwVersion").textContent = gw.version ? `v${gw.version}` : "offline";
+      $("kpiLatency").textContent = gw.ok ? `${gw.latency_ms} ms` : "ERR";
+      $("kpiMcpSub").textContent = `MCP Tools: ${gw.mcp_tools_count || 0} live on /mcp`;
+      $("mcpChips").innerHTML = (gw.mcp_tools || []).slice(0, 6).map(t => `<span class="chip">${t}</span>`).join("");
+
+      // Products Grid
+      const products = latest.products || [];
+      $("productsGrid").innerHTML = products.map(p => `
+        <div class="card">
+          <div class="prod-head">
+            <div>
+              <span class="prod-code">PRODUCT ${p.code}</span>
+              <div class="prod-title">${p.name}</div>
+            </div>
+            <span class="badge ${p.apify_live ? "live" : "off"}">${p.apify_live ? "PUBLIC LIVE" : "CHECK"}</span>
+          </div>
+          <div class="metrics-row">
+            <div class="metric-cell"><div class="m-val">${p.total_users}</div><div class="m-lbl">Users</div></div>
+            <div class="metric-cell"><div class="m-val">${p.total_runs}</div><div class="m-lbl">Runs</div></div>
+            <div class="metric-cell"><div class="m-val">${p.success_rate !== null ? p.success_rate + "%" : "--"}</div><div class="m-lbl">30d OK</div></div>
+          </div>
+          <div class="pricing-strip">
+            <span>Apify: <strong>${p.apify_pricing}</strong></span>
+            <span>RapidAPI: <strong>${p.rapidapi_pricing}</strong></span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between;">
+            <span>Bookmarks: <strong style="color:var(--text)">${p.bookmarks}</strong> &middot; 30d MAU: <strong style="color:var(--text)">${p.monthly_active_users}</strong></span>
+            <span>Render Req: <strong style="color:var(--text)">${p.gateway_requests || 0}</strong></span>
+          </div>
+          ${p.error ? `<div style="font-size:11px;color:#fbbf24;margin-bottom:10px;">${p.error}</div>` : ""}
+          <div class="prod-links">
+            <a class="btn" href="${p.apify_url}" target="_blank">Apify Store ↗</a>
+            <a class="btn" href="https://rapidapi.com/studio" target="_blank">RapidAPI ↗</a>
+          </div>
+        </div>
+      `).join("");
+
+      // History chart & timestamp
+      $("lastCaptured").textContent = latest.captured_at ? `Last sync: ${latest.captured_at.slice(0, 19).replace("T", " ")} UTC` : "";
+      renderChart(state.history || []);
+
+      // Revenue table
+      const entries = rev.entries || [];
+      $("revTableBody").innerHTML = entries.length === 0
+        ? '<tr><td colspan="6" style="color:var(--dim);text-align:center;padding:16px;">No revenue logged yet — add your first payout or subscriber on the right!</td></tr>'
+        : entries.map(e => `
+          <tr>
+            <td class="mono">${e.month_key}</td>
+            <td>${e.channel}</td>
+            <td>${e.product}</td>
+            <td class="mono">${e.subscribers}</td>
+            <td class="mono" style="color:var(--green);font-weight:700;">${fmtUsd(e.amount_usd)}</td>
+            <td><button class="del-btn" onclick="deleteRev(${e.id})" title="Delete">&times;</button></td>
+          </tr>
+        `).join("");
+    }
+
+    async function loadState() {
+      const res = await fetch("/api/state");
+      renderState(await res.json());
+    }
+
+    $("refreshBtn").onclick = async () => {
+      const btn = $("refreshBtn");
+      btn.disabled = true; btn.textContent = "Syncing...";
+      try {
+        const res = await fetch("/api/refresh", { method: "POST" });
+        renderState(await res.json());
+      } finally {
+        btn.disabled = false; btn.textContent = "Refresh Live Data";
+      }
+    };
+
+    $("saveSettingsBtn").onclick = async () => {
+      const payload = {
+        apify_username: $("setUsername").value.trim(),
+        monthly_goal_usd: $("setGoal").value.trim(),
+        target_date: $("setDate").value.trim(),
+      };
+      const tok = $("setToken").value.trim();
+      if (tok) payload.apify_token = tok;
+      await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      $("setToken").value = "";
+      closeSettings();
+      $("refreshBtn").click();
+    };
+
+    $("revForm").onsubmit = async (e) => {
+      e.preventDefault();
+      await fetch("/api/revenue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          month_key: $("revMonth").value,
+          channel: $("revChannel").value,
+          product: $("revProduct").value,
+          amount_usd: parseFloat($("revAmount").value || "0"),
+          subscribers: parseInt($("revSubs").value || "0", 10),
+          note: $("revNote").value,
+        }),
+      });
+      $("revAmount").value = "";
+      $("revNote").value = "";
+      await loadState();
+    };
+
+    async function deleteRev(id) {
+      await fetch(`/api/revenue/${id}`, { method: "DELETE" });
+      await loadState();
+    }
+
+    // Default month input to current YYYY-MM
+    $("revMonth").value = new Date().toISOString().slice(0, 7);
+    loadState();
+  </script>
+</body>
+</html>

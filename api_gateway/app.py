@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import importlib
 import os
+import time
+from collections import defaultdict
+from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from .loader import load_product_package
@@ -68,6 +71,31 @@ app.add_middleware(
 
 app.include_router(mcp_router)
 
+_BOOT_TIME = datetime.now(timezone.utc).isoformat()
+_REQUEST_COUNTS: dict[str, int] = defaultdict(int)
+_ERROR_COUNTS: dict[str, int] = defaultdict(int)
+
+
+@app.middleware("http")
+async def track_usage_middleware(request: Request, call_next):  # type: ignore[no-untyped-def]
+    path = request.url.path
+    response = await call_next(request)
+    if path.startswith("/v1/audit"):
+        bucket = "01_website_auditor"
+    elif path.startswith("/v1/company") or path.startswith("/v1/vat"):
+        bucket = "02_eu_company_kyb"
+    elif path.startswith("/v1/tenders"):
+        bucket = "03_eu_tenders"
+    elif path == "/mcp" and request.method == "POST":
+        bucket = "mcp_calls"
+    else:
+        return response
+
+    _REQUEST_COUNTS[bucket] += 1
+    if response.status_code >= 400:
+        _ERROR_COUNTS[bucket] += 1
+    return response
+
 
 def verify_access(
     x_rapidapi_proxy_secret: Annotated[str | None, Header()] = None,
@@ -91,12 +119,19 @@ def verify_access(
     raise HTTPException(status_code=401, detail="Invalid or missing API credentials.")
 
 
-@app.get("/health", tags=["System"])
-async def health() -> dict[str, str]:
-    return {"status": "ok", "brand": "JOTRIX", "version": "1.2.0"}
+@app.get("/health", tags=["System"], include_in_schema=False)
+async def health() -> dict[str, object]:
+    return {
+        "status": "ok",
+        "brand": "JOTRIX",
+        "version": "1.2.0",
+        "booted_at": _BOOT_TIME,
+        "requests_since_boot": dict(_REQUEST_COUNTS),
+        "errors_since_boot": dict(_ERROR_COUNTS),
+    }
 
 
-@app.get("/.well-known/ai-catalog.json", tags=["System"])
+@app.get("/.well-known/ai-catalog.json", tags=["System"], include_in_schema=False)
 async def ai_catalog() -> dict[str, object]:
     """PulseMCP / AI Catalog auto-discovery manifest for all JOTRIX MCP endpoints."""
     return {
@@ -124,7 +159,7 @@ async def ai_catalog() -> dict[str, object]:
     }
 
 
-@app.get("/", tags=["System"])
+@app.get("/", tags=["System"], include_in_schema=False)
 async def root() -> dict[str, object]:
     return {
         "brand": "JOTRIX",
