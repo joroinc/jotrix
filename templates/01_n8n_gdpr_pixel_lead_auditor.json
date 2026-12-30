@@ -3,9 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## JOTRIX — Website GDPR & Pre-Consent Pixel Lead Auditor\n\n### What this workflow does\nAudits a list of websites for GDPR cookie consent banners (22+ CMPs), pre-consent tracking pixels (Meta, GA4, TikTok, LinkedIn, Hotjar, Clarity), privacy/imprint legal pages, SSL certificates, and HTTP security headers, then filters **HIGH / CRITICAL** risk prospects with a ready-to-use `outreach_hook`.\n\n### Setup (2 minutes)\n1. Create a free Apify account and copy your API token from **Settings → Integrations**.\n2. Open the **JOTRIX Audit Prospect Websites** node and replace `YOUR_APIFY_API_TOKEN`.\n3. Replace the sample domains in `domainsText` with your own list (or connect Google Sheets / HubSpot / Clay).\n4. Click **Execute Workflow** — connect the `true` branch of the Filter node to Slack, Email, or your CRM.",
-        "height": 340,
-        "width": 440,
+        "content": "## JOTRIX — Website GDPR & Pre-Consent Pixel Lead Auditor\n\n### What this workflow does\nAudits a list of websites for GDPR cookie consent banners (22+ CMPs), pre-consent tracking pixels (Meta, GA4, TikTok, LinkedIn, Hotjar, Clarity), privacy/imprint legal pages, SSL certificates, and HTTP security headers, then filters **HIGH / CRITICAL** risk prospects and formats a CRM-ready outreach record.\n\n### Setup (2 minutes)\n1. Copy your Apify API token from **Apify Console → Settings → Integrations**.\n2. Open **JOTRIX Audit Prospect Websites** and replace `YOUR_APIFY_API_TOKEN`.\n3. Edit the target domains inside **Configure Target Domains** (or swap with Google Sheets / HubSpot).\n4. Attach Slack, Gmail, or HubSpot after **Format B2B Outreach Payload**.",
+        "height": 330,
+        "width": 460,
         "color": 4
       },
       "id": "sticky-overview",
@@ -16,29 +16,29 @@
     },
     {
       "parameters": {
-        "content": "### Step 2: Run Compliance Audit\nCalls the JOTRIX Apify Actor (`jotrix/website-compliance-auditor`) in fast HTTP-first mode (~400ms/domain). Returns `compliance_score` (0-100), `risk_level`, `pre_consent_trackers`, `cmp_detected`, `security_grade`, and `outreach_hook`.",
-        "height": 170,
-        "width": 280,
+        "content": "### Step 2 & 3: Audit via JOTRIX\nCalls `jotrix/website-compliance-auditor` in lightweight HTTP-first mode (~400ms/domain) and returns 0-100 compliance scores, pre-consent trackers, CMPs, and security grades.",
+        "height": 155,
+        "width": 290,
         "color": 5
       },
       "id": "sticky-step2",
-      "name": "Sticky Note — Step 2",
+      "name": "Sticky Note — Audit",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [440, 440]
+      "position": [680, 440]
     },
     {
       "parameters": {
-        "content": "### Step 3: Route High-Risk Leads\nOnly websites rated **HIGH** or **CRITICAL** pass through the `true` output. Attach a Google Sheets, HubSpot, Slack, or Gmail node here.",
-        "height": 150,
-        "width": 260,
+        "content": "### Step 4 & 5: Filter & Format for Outreach\nKeeps only **HIGH** or **CRITICAL** risk websites and builds a clean JSON record (`domain`, `compliance_score`, `pre_consent_trackers`, `outreach_hook`) ready for Slack, Gmail, or CRM.",
+        "height": 155,
+        "width": 310,
         "color": 3
       },
-      "id": "sticky-step3",
-      "name": "Sticky Note — Step 3",
+      "id": "sticky-step4",
+      "name": "Sticky Note — Filter & Format",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [740, 440]
+      "position": [1000, 440]
     },
     {
       "parameters": {},
@@ -46,7 +46,27 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [220, 280]
+      "position": [200, 280]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "domains-list",
+              "name": "domainsText",
+              "value": "stripe.com\napify.com\nspiegel.de\nwordpress.org",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-domains",
+      "name": "Configure Target Domains",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 280]
     },
     {
       "parameters": {
@@ -63,14 +83,14 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"domainsText\": \"stripe.com\\napify.com\\nspiegel.de\\nwordpress.org\",\n  \"mode\": \"fast\",\n  \"verifyLegalLinks\": true\n}",
+        "jsonBody": "={\n  \"domainsText\": {{ JSON.stringify($json.domainsText) }},\n  \"mode\": \"fast\",\n  \"verifyLegalLinks\": true\n}",
         "options": {}
       },
       "id": "jotrix-audit",
       "name": "JOTRIX Audit Prospect Websites",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 280]
+      "position": [700, 280]
     },
     {
       "parameters": {
@@ -88,15 +108,40 @@
       "name": "Keep HIGH / CRITICAL Risk Prospects",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [760, 280]
+      "position": [960, 280]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "f1", "name": "domain", "value": "={{ $json.domain }}", "type": "string" },
+            { "id": "f2", "name": "compliance_score", "value": "={{ $json.compliance_score }}", "type": "number" },
+            { "id": "f3", "name": "risk_level", "value": "={{ $json.risk_level }}", "type": "string" },
+            { "id": "f4", "name": "pre_consent_trackers", "value": "={{ ($json.pre_consent_trackers || []).join(', ') }}", "type": "string" },
+            { "id": "f5", "name": "outreach_hook", "value": "={{ $json.outreach_hook }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-outreach",
+      "name": "Format B2B Outreach Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1220, 260]
     }
   ],
   "connections": {
     "Manual Trigger": {
+      "main": [[{ "node": "Configure Target Domains", "type": "main", "index": 0 }]]
+    },
+    "Configure Target Domains": {
       "main": [[{ "node": "JOTRIX Audit Prospect Websites", "type": "main", "index": 0 }]]
     },
     "JOTRIX Audit Prospect Websites": {
       "main": [[{ "node": "Keep HIGH / CRITICAL Risk Prospects", "type": "main", "index": 0 }]]
+    },
+    "Keep HIGH / CRITICAL Risk Prospects": {
+      "main": [[{ "node": "Format B2B Outreach Payload", "type": "main", "index": 0 }]]
     }
   },
   "settings": { "executionOrder": "v1" }

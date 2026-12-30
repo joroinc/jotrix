@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## JOTRIX — Daily EU Government Contract Award Winner Radar\n\n### What this workflow does\nRuns every morning to pull fresh **B2B Contract Award Signals** (companies that just won European government budgets) across 4 official open-data APIs: **EU TED v3 (27 EU states)**, **UK Find a Tender (OCDS)**, **France BOAMP**, and **Switzerland Simap.ch**.\n\n### Setup (2 minutes)\n1. Copy your Apify API token from **Apify Console → Settings → Integrations**.\n2. Open **JOTRIX Fetch Fresh EU Contract Award Winners** and replace `YOUR_APIFY_API_TOKEN`.\n3. Customize `query` (e.g. `software`, `cloud`, `solar`, `medical`), `noticeMode` (`award_signals` or `open_tenders`), and optional `countryCode` / `cpvCode`.\n4. Connect the `true` output of **Keep Confirmed Contract Winners** to Slack, Gmail, Google Sheets, or HubSpot.",
-        "height": 340,
+        "content": "## JOTRIX — Daily EU Government Contract Award Winner Radar\n\n### What this workflow does\nRuns every morning to pull fresh **B2B Contract Award Signals** (companies that just won European government budgets) across 4 official open-data APIs: **EU TED v3 (27 EU states)**, **UK Find a Tender (OCDS)**, **France BOAMP**, and **Switzerland Simap.ch**.\n\n### Setup (2 minutes)\n1. Copy your Apify API token from **Apify Console → Settings → Integrations**.\n2. Open **JOTRIX Fetch Fresh EU Contract Award Winners** and replace `YOUR_APIFY_API_TOKEN`.\n3. Customize keyword, notice mode (`award_signals` or `open_tenders`), and lookback days inside **Configure Radar Filters**.\n4. Connect Slack, Gmail, Google Sheets, or HubSpot after **Format Winner Lead Record**.",
+        "height": 330,
         "width": 460,
         "color": 4
       },
@@ -16,29 +16,29 @@
     },
     {
       "parameters": {
-        "content": "### Step 2: Query 4 Official EU Portals\nCalls `jotrix/eu-public-tenders-awards-api` in parallel (~1 second total) and normalizes buyers, winning vendor names, budgets, CPV sectors, and portal URLs.",
-        "height": 160,
-        "width": 280,
+        "content": "### Step 2 & 3: Query 4 Official EU Portals\nCalls `jotrix/eu-public-tenders-awards-api` in parallel (~1 second total) across EU TED, UK FTS, France BOAMP, and Swiss Simap.",
+        "height": 155,
+        "width": 290,
         "color": 5
       },
       "id": "sticky-step2",
       "name": "Sticky Note — Multi-Portal Fetch",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [440, 440]
+      "position": [680, 440]
     },
     {
       "parameters": {
-        "content": "### Step 3: Deliver Warm B2B Leads\nFilters notices with confirmed `has_award_signal == true`. Attach Slack, Email, Clay, or CRM nodes downstream to act on newly funded winners immediately.",
-        "height": 160,
-        "width": 270,
+        "content": "### Step 4 & 5: Filter & Format Warm B2B Leads\nKeeps confirmed contract award winners and formats a clean lead summary (`winners`, `buyer`, `portal`, `value`, `notice_url`) ready for Slack or CRM.",
+        "height": 155,
+        "width": 310,
         "color": 3
       },
-      "id": "sticky-step3",
+      "id": "sticky-step4",
       "name": "Sticky Note — Downstream Routing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [740, 440]
+      "position": [1000, 440]
     },
     {
       "parameters": {
@@ -50,7 +50,25 @@
       "name": "Daily Schedule (08:00)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 280]
+      "position": [200, 280]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "q1", "name": "query", "value": "software", "type": "string" },
+            { "id": "q2", "name": "noticeMode", "value": "award_signals", "type": "string" },
+            { "id": "q3", "name": "daysBack", "value": 7, "type": "number" },
+            { "id": "q4", "name": "maxResults", "value": 25, "type": "number" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-filters",
+      "name": "Configure Radar Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 280]
     },
     {
       "parameters": {
@@ -67,14 +85,14 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"query\": \"software\",\n  \"noticeMode\": \"award_signals\",\n  \"sources\": [\"EU_TED\", \"UK_FTS\", \"FR_BOAMP\", \"CH_SIMAP\"],\n  \"daysBack\": 7,\n  \"maxResults\": 25\n}",
+        "jsonBody": "={\n  \"query\": {{ JSON.stringify($json.query) }},\n  \"noticeMode\": {{ JSON.stringify($json.noticeMode) }},\n  \"sources\": [\"EU_TED\", \"UK_FTS\", \"FR_BOAMP\", \"CH_SIMAP\"],\n  \"daysBack\": {{ $json.daysBack }},\n  \"maxResults\": {{ $json.maxResults }}\n}",
         "options": {}
       },
       "id": "jotrix-tenders",
       "name": "JOTRIX Fetch Fresh EU Contract Award Winners",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [480, 280]
+      "position": [700, 280]
     },
     {
       "parameters": {
@@ -91,15 +109,42 @@
       "name": "Keep Confirmed Contract Winners",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [760, 280]
+      "position": [960, 280]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "t1", "name": "portal", "value": "={{ $json.source }}", "type": "string" },
+            { "id": "t2", "name": "country", "value": "={{ $json.country_code }}", "type": "string" },
+            { "id": "t3", "name": "title", "value": "={{ $json.title }}", "type": "string" },
+            { "id": "t4", "name": "buyer", "value": "={{ $json.buyer_name }}", "type": "string" },
+            { "id": "t5", "name": "winners", "value": "={{ ($json.winner_names || []).join(', ') }}", "type": "string" },
+            { "id": "t6", "name": "notice_url", "value": "={{ $json.notice_url }}", "type": "string" },
+            { "id": "t7", "name": "summary", "value": "={{ $json.summary }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-lead",
+      "name": "Format Winner Lead Record",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1220, 260]
     }
   ],
   "connections": {
     "Daily Schedule (08:00)": {
+      "main": [[{ "node": "Configure Radar Filters", "type": "main", "index": 0 }]]
+    },
+    "Configure Radar Filters": {
       "main": [[{ "node": "JOTRIX Fetch Fresh EU Contract Award Winners", "type": "main", "index": 0 }]]
     },
     "JOTRIX Fetch Fresh EU Contract Award Winners": {
       "main": [[{ "node": "Keep Confirmed Contract Winners", "type": "main", "index": 0 }]]
+    },
+    "Keep Confirmed Contract Winners": {
+      "main": [[{ "node": "Format Winner Lead Record", "type": "main", "index": 0 }]]
     }
   },
   "settings": { "executionOrder": "v1" }
