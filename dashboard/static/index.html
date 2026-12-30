@@ -221,6 +221,7 @@
         <div class="pill" id="countdownPill">Target 27.05.2027: <strong id="daysLeft" style="font-family:var(--mono);margin-left:4px;">--d</strong></div>
         <button id="settingsBtn">Settings / Apify Token</button>
         <button class="primary" id="refreshBtn">Refresh Live Data</button>
+        <button id="quitBtn" title="Stop local Cockpit server" style="color:var(--muted);padding:8px 10px;">⏻</button>
       </div>
     </header>
 
@@ -567,6 +568,12 @@
       await fetch(`/api/revenue/${id}`, { method: "DELETE" });
       await loadState();
     }
+
+    $("quitBtn").onclick = async () => {
+      if (!confirm("Stop the local JOTRIX Cockpit server?")) return;
+      try { await fetch("/api/shutdown", { method: "POST" }); } catch (_) {}
+      document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;color:#a1a1aa;font-family:sans-serif;">JOTRIX Cockpit stopped. You can close this tab.</div>';
+    };
 
     // Default month input to current YYYY-MM
     $("revMonth").value = new Date().toISOString().slice(0, 7);

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import signal
+import threading
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -59,11 +62,24 @@ async def index() -> HTMLResponse:
 
 
 @app.get("/logo.jpg")
+@app.get("/favicon.ico")
 async def logo() -> FileResponse:
     logo_path = REPO_ROOT / "jotrix.jpg"
     if not logo_path.exists():
         raise HTTPException(status_code=404, detail="Logo not found")
     return FileResponse(logo_path, media_type="image/jpeg")
+
+
+@app.post("/api/shutdown")
+async def api_shutdown() -> dict[str, str]:
+    """Cleanly stop the local background Cockpit server from the browser."""
+    def _stop() -> None:
+        import time
+        time.sleep(0.3)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    threading.Thread(target=_stop, daemon=True).start()
+    return {"status": "shutting_down"}
 
 
 def _mask_settings(raw: dict[str, str]) -> dict[str, Any]:
