@@ -22,6 +22,7 @@ apify_storage/
 *.pem
 dashboard/metrics.db
 dashboard/*.db
+dashboard/*.log
 dashboard/.env
 
 # OS / Editor
